@@ -90,8 +90,8 @@
   .cm{margin-top:14px;background:#fdf8ef;border:1px solid #f0e2c9;border-radius:12px;padding:9px 12px;font-size:14.5px;color:#6d4a12}
   .cm b{color:var(--amber)}
   .cm .k{font-size:11px;color:#a98c5f;letter-spacing:1px;display:block;margin-bottom:2px}
-  .ex{margin-top:8px;color:var(--ink2);font-size:14px;padding-left:2px}
-  .ex .k{font-size:11px;color:var(--muted);letter-spacing:1px;display:block;margin-bottom:2px}
+  .ex{margin-top:10px;background:#eef5f9;border:1px solid #d3e6ee;border-radius:12px;padding:9px 12px;color:#12303f;font-size:14.5px;line-height:1.6}
+  .ex .k{font-size:11px;color:#2f6b84;letter-spacing:1px;display:block;margin-bottom:2px}
   .blur{filter:blur(5px);opacity:.55;user-select:none;transition:.2s}
   .tap2{font-size:11.5px;color:var(--muted);margin-top:10px;text-align:center}
 
@@ -172,6 +172,14 @@
   .qzh{font-size:26px;font-weight:750;margin:18px 0 4px}
   .qpos{font-size:12.5px;color:var(--muted)}
   .qcm{font-size:12.5px;color:#8a5c14;background:#fdf8ef;border-radius:9px;padding:6px 10px;margin-top:8px;display:inline-block}
+  .qopts{margin-top:14px;display:flex;flex-direction:column;gap:9px}
+  .qopt{border:1.4px solid var(--line);border-radius:13px;padding:12px 14px;font-size:15px;display:flex;align-items:center;gap:10px;cursor:pointer;background:#fbfcfd}
+  .qopt .box{width:20px;height:20px;border-radius:7px;border:1.6px solid #cfd8e0;display:grid;place-items:center;color:transparent;font-size:13px;flex:0 0 auto}
+  .qopt.on{border-color:#9dbfd0;background:#fff}
+  .qopt.ok{border-color:var(--ok);background:var(--okbg)}
+  .qopt.ok .box{background:var(--ok);border-color:var(--ok);color:#fff}
+  .qopt.no{border-color:#e8b4a2;background:#fdf3f0}
+  .qopt.no .box{border-color:#c2410c;color:#c2410c}
   #ans{margin-top:14px;font-size:20px;text-align:center;letter-spacing:.5px}
   .fb{margin-top:10px;font-size:14px;text-align:center;min-height:22px;font-weight:650}
   .fb.ok{color:var(--ok)}.fb.no{color:var(--warn)}
@@ -654,6 +662,77 @@ function viewSet(){
   <div class="foot">初中英语 1600 词 · 每日打卡<br>数据：人教 2024 版六册单元顺序 · 教材原句</div>`;
 }
 
+/* ============ 背完即练：搭配 / 句子填空（选择式） ============ */
+let Q = null;
+function shuffle(a){ const x=a.slice(); for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; }
+function distractors(d, exclude, n, wordLevel){
+  const pool = d.words.filter(x=>x.w!==exclude).map(x=> wordLevel ? x.w : x.zh);
+  const all = Object.values(ALL_WORDS).filter(x=>x.w!==exclude).map(x=> wordLevel ? x.w : x.zh);
+  const out=[]; const seen=new Set([String(exclude)]);
+  const push=v=>{ v=String(v||'').trim(); if(v && !seen.has(v) && out.length<n){seen.add(v);out.push(v);} };
+  shuffle(pool).forEach(push); shuffle(all).forEach(push);
+  return out.slice(0,n);
+}
+function blankSentence(sent, word){
+  const base=word.split('/')[0].trim();
+  if(!base) return null;
+  const re=new RegExp('\\b'+base.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','gi');
+  if(!re.test(sent||'')) return null;
+  return (sent||'').replace(re,'＿＿');
+}
+function buildQ(w, d){
+  if(w.e){
+    const blank=blankSentence(w.e, w.w);
+    if(blank) return {type:'sent', word:w.w, pos:w.pos, sent:blank, answer:w.w, options:shuffle([w.w, ...distractors(d,w.w,3,true)]), zh:w.zh};
+  }
+  if(w.c){
+    const en=w.c.split('（')[0].trim();
+    const ans=(w.c.match(/（([^）]+)）/)||[])[1]||w.zh;
+    return {type:'pair', word:w.w, pos:w.pos, en, answer:ans, options:shuffle([ans, ...distractors(d,ans,3,false)]), zh:w.zh};
+  }
+  return {type:'meaning', word:w.w, pos:w.pos, answer:w.zh, options:shuffle([w.zh, ...distractors(d,w.zh,3,false)]), zh:w.zh};
+}
+function openQ(q,d){ Q={q,d,picked:null,checked:false}; $('#modal').classList.add('on'); drawQ(); }
+function closeQ(){ Q=null; $('#modal').classList.remove('on'); }
+function drawQ(){
+  const {q}=Q;
+  $('#sheet').innerHTML=`
+    <h3>背完即练 · 选一个正确答案</h3>
+    <div class="sub">${esc(q.zh)}</div>
+    ${q.type==='sent'
+      ? `<div class="qzh" style="font-size:18px;line-height:1.75;margin-top:14px">${esc(q.sent)}</div>`
+      : q.type==='pair'
+      ? `<div class="qcm" style="margin-top:14px">搭配：${esc(q.en)}</div><div class="qzh" style="font-size:18px;margin-top:12px">这个搭配是什么意思？</div>`
+      : `<div class="qzh" style="font-size:26px;margin-top:14px">${esc(q.word)}</div><div class="qpos">${esc(q.pos||'')}</div><div class="qzh" style="font-size:17px;margin-top:10px">这个词是什么意思？</div>`}
+    <div class="qopts">
+      ${q.options.map((o,i)=>`<div class="qopt" data-opt="${i}"><span class="box">✓</span><span>${esc(o)}</span></div>`).join('')}
+    </div>
+    <div class="fb" id="qfb"></div>
+    <div class="rowbtns"><button class="btn primary" id="qNext" disabled>下一个 ›</button></div>`;
+  document.querySelectorAll('[data-opt]').forEach(el=> el.onclick = () => {
+    if(Q.checked) return;
+    const o=q.options[+el.dataset.opt];
+    Q.picked=o; Q.checked=true;
+    const ok=o===q.answer;
+    if(ok){ S.known[q.word]=Date.now(); delete S.star[q.word]; }
+    else { S.star[q.word]=Date.now(); delete S.known[q.word]; }
+    document.querySelectorAll('[data-opt]').forEach(el2=>{
+      const oo=q.options[+el2.dataset.opt];
+      let cls='qopt';
+      if(oo===q.answer) cls+=' ok';
+      else if(oo===Q.picked) cls+=' no';
+      el2.className=cls;
+    });
+    const fb=$('#qfb');
+    if(ok){ fb.className='fb ok'; fb.textContent='对 ✓，下一个'; }
+    else { fb.className='fb no'; fb.textContent='应该是：' + q.answer; }
+    saveState();
+    $('#qNext').disabled=false;
+  });
+  $('#qNext').onclick=()=>{ const d=Q.d; closeQ(); advance(d); saveState(); render(); };
+}
+window.closeQ=closeQ;
+
 /* ============ 自测 ============ */
 let TEST = null;
 function startTest(words){
@@ -712,7 +791,7 @@ function checkAnswer(){
 }
 function closeTest(){ TEST = null; $('#modal').classList.remove('on'); render(); }
 window.closeTest = closeTest;
-$('#modal').onclick = e => { if (e.target.id === 'modal') closeTest(); };
+$('#modal').onclick = e => { if (e.target.id === 'modal') { if (TEST) closeTest(); else if (Q) closeQ(); } };
 
 /* ============ 渲染 & 事件 ============ */
 function render(){
@@ -764,7 +843,8 @@ function bind(){
     $('#knownBtn') && ($('#knownBtn').onclick = () => {
       S.known[w.w] = Date.now(); delete S.star[w.w];
       const t = todayStr(); S.tasks[t] = S.tasks[t] || {}; S.tasks[t].word = S.tasks[t].word || Date.now();
-      advance(d); saveState();
+      const q = buildQ(w, d);
+      if (q) openQ(q, d); else { advance(d); saveState(); }
     });
     $('#starBtn') && ($('#starBtn').onclick = () => {
       if (S.star[w.w]) delete S.star[w.w]; else { S.star[w.w] = Date.now(); delete S.known[w.w]; }
