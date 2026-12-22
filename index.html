@@ -244,7 +244,7 @@ const TASKS = [
 ];
 
 /* ============ 状态 ============ */
-function blankState(){ return { v: 1, startDate: null, currentDay: 1, known: {}, star: {}, tasks: {}, logs: {}, updatedAt: 0 }; }
+function blankState(){ return { v: 1, startDate: null, currentDay: 1, known: {}, star: {}, tasks: {}, logs: {}, review: {}, updatedAt: 0 }; }
 let S = loadState();
 function loadState(){
   try { const raw = localStorage.getItem(K_PROG); if (raw) return Object.assign(blankState(), JSON.parse(raw)); } catch(e){}
@@ -308,6 +308,7 @@ function mergeState(a, b){
   const days = new Set([...Object.keys(a.tasks || {}), ...Object.keys(b.tasks || {})]);
   days.forEach(d => { m.tasks[d] = Object.assign({}, (a.tasks || {})[d] || {}, (b.tasks || {})[d] || {}); });
   m.logs = Object.assign({}, a.logs || {}, b.logs || {});
+  m.review = uni(a.review || {}, b.review || {});
   m.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0);
   return m;
 }
@@ -566,17 +567,19 @@ function viewRev(){
     <div class="kv"><div class="k">待复习词</div><div class="v">${list.length}<small> 个</small></div></div>
     <div class="kv"><div class="k">已会</div><div class="v">${knownCount()}<small> / ${TOTAL}</small></div></div>
   </div>
-  <h2 class="sec">只测这些：遮英文写英文，写对划掉</h2>
+  <h2 class="sec">点开词卡复习：记住了移出，还是不会留下</h2>
   ${Object.keys(byDay).sort((a, b) => a - b).map(day => {
     const d = DAYS.find(x => x.no == day);
     return `<div class="card">
       <h2>Day ${pad(day)} · ${esc(d ? d.label : '')}</h2>
-      ${byDay[day].map(w => `
-        <div class="revitem">
-          <div class="ck" data-unstar="${esc(w.w)}">✓</div>
+      ${byDay[day].map(w => {
+        const rv = (S.review || {})[w.w] || 0;
+        return `<div class="revitem" data-rev="${esc(w.w)}" style="cursor:pointer">
+          <div class="ck" style="background:#fdf1e0;border-color:#f0dcbc;color:#a9661f">★</div>
           <div><div class="w">${esc(w.w)}</div><div class="z">${esc(w.c || w.zh)}</div></div>
-          <div class="d">${esc(w.zh)}</div>
-        </div>`).join('')}
+          <div class="d">${rv ? `复习${rv}次 · ` : ''}${esc(w.zh)}</div>
+        </div>`;
+      }).join('')}
     </div>`;
   }).join('')}
   <div class="rowbtns"><button class="btn" id="testStars">随机测 10 个星号词</button></div>`;
@@ -793,9 +796,56 @@ function checkAnswer(){
   speak(w.w);
   setTimeout(() => { TEST.i++; drawTest(); }, ok ? 620 : 1350);
 }
+/* ============ 复习词卡 ============ */
+let RV = null;
+function openRev(word){
+  const w = ALL_WORDS[word]; if(!w) return;
+  RV = { w, reveal: true };
+  $('#modal').classList.add('on'); drawRev();
+}
+function closeRev(){ RV = null; $('#modal').classList.remove('on'); }
+function drawRev(){
+  const r = RV.w;
+  const times = (S.review || {})[r.w] || 0;
+  $('#sheet').innerHTML = `
+    <h3>复习 · 第 ${times + 1} 次</h3>
+    <div class="sub">${esc(r.label || '')}</div>
+    <div class="wrow" style="margin-top:14px">
+      <div class="word" style="font-size:34px;flex:1;min-width:0">${esc(r.w)}</div>
+      <div class="spks" style="position:static">
+        <button class="sbtn" data-say="us">美<small>US</small></button>
+        <button class="sbtn" data-say="uk">英<small>UK</small></button>
+        ${r.e ? `<button class="sbtn ex" data-rev-ex>${RV.reveal ? '遮' : '显'}<small>例句</small></button>` : ''}
+      </div>
+    </div>
+    <div class="meta" style="margin-top:6px"><span class="pos">${esc(r.pos || '')}</span>${esc(r.zh)}</div>
+    ${r.c ? `<div class="cm"><span class="k">常考搭配</span><b>${esc(r.c)}</b></div>` : ''}
+    ${r.e ? `<div class="ex"><span class="k">教材原句</span><span class="${RV.reveal ? '' : 'blur'}">${esc(r.e)}</span></div>` : ''}
+    <div class="rowbtns">
+      <button class="btn" id="revKeep">还是不会 · 留在复习</button>
+      <button class="btn primary" id="revDone">记住了 · 移出复习</button>
+    </div>`;
+  document.querySelectorAll('[data-say]').forEach(b => b.onclick = () => {
+    b.classList.add('play'); setTimeout(()=>b.classList.remove('play'),220);
+    speakWord(r.w, b.dataset.say);
+  });
+  const exb = document.querySelector('[data-rev-ex]');
+  exb && (exb.onclick = () => { RV.reveal = !RV.reveal; drawRev(); });
+  $('#revKeep').onclick = () => {
+    S.review = S.review || {}; S.review[r.w] = (S.review[r.w] || 0) + 1;
+    saveState(); closeRev(); render();
+  };
+  $('#revDone').onclick = () => {
+    delete S.star[r.w]; S.known[r.w] = Date.now();
+    if (S.review) delete S.review[r.w];
+    saveState(); closeRev(); render();
+  };
+}
+window.closeRev = closeRev;
+
 function closeTest(){ TEST = null; $('#modal').classList.remove('on'); render(); }
 window.closeTest = closeTest;
-$('#modal').onclick = e => { if (e.target.id === 'modal') { if (TEST) closeTest(); else if (Q) closeQ(); } };
+$('#modal').onclick = e => { if (e.target.id === 'modal') { if (TEST) closeTest(); else if (Q) closeQ(); else if (RV) closeRev(); } };
 
 /* ============ 渲染 & 事件 ============ */
 function render(){
@@ -860,9 +910,7 @@ function bind(){
     document.querySelectorAll('[data-chip]').forEach(el => el.onclick = () => { W.idx = +el.dataset.chip; render(); });
   }
   if (route === 'rev') {
-    document.querySelectorAll('[data-unstar]').forEach(el => el.onclick = () => {
-      const w = el.dataset.unstar; delete S.star[w]; S.known[w] = Date.now(); saveState(); render();
-    });
+    document.querySelectorAll('[data-rev]').forEach(el => el.onclick = () => openRev(el.dataset.rev));
     $('#testStars') && ($('#testStars').onclick = () => {
       const ws = Object.keys(S.star).map(k => ALL_WORDS[k]).filter(Boolean);
       startTest(ws);
