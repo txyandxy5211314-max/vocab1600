@@ -72,7 +72,7 @@
 
   /* 单词卡 */
   .wk{background:#fff;border-radius:22px;box-shadow:var(--shadow);padding:20px 18px 16px;position:relative;overflow:hidden;min-height:262px;display:flex;flex-direction:column}
-  .wk .body{flex:1;display:flex;flex-direction:column;justify-content:center}
+  .wk .body{flex:1;display:flex;flex-direction:column;justify-content:center;position:relative;padding-right:62px}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
   .chip{padding:5px 10px;border-radius:10px;background:#fff;border:1px solid var(--line);font-size:12px;cursor:pointer;color:var(--ink2);transition:.12s}
   .chip:active{transform:scale(.96)}
@@ -98,8 +98,8 @@
   /* 发音 / 遮显 小方块 */
   .wrow{display:flex;align-items:center;gap:12px}
   .wrow .word{flex:1;min-width:0}
-  .spks{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
-  .sbtn{width:46px;height:38px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--navy);
+  .spks{position:absolute;right:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+  .sbtn{width:46px;height:36px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--navy);
         display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
         font:inherit;font-size:14px;font-weight:750;line-height:1;cursor:pointer;
         box-shadow:0 1px 2px rgba(20,40,60,.05);transition:transform .12s,background .12s}
@@ -457,13 +457,13 @@ function viewWords(){
       ${known ? '<span class="pill ok">已会</span>' : starred ? '<span class="pill amber">待复习</span>' : '<span class="pill">新词</span>'}
     </div>
     <div class="body">
+      <div class="spks">
+        <button class="sbtn" data-say="us" aria-label="美音">美<small>US</small></button>
+        <button class="sbtn" data-say="uk" aria-label="英音">英<small>UK</small></button>
+        ${w.e ? `<button class="sbtn ex" data-ex aria-label="例句遮显">${W.reveal ? '遮' : '显'}<small>例句</small></button>` : ''}
+      </div>
       <div class="wrow">
         <div class="word ${w.w.length > 11 ? 'lg' : ''}" id="tapWord">${esc(w.w)}</div>
-        <div class="spks">
-          <button class="sbtn" data-say="us" aria-label="美音">美<small>US</small></button>
-          <button class="sbtn" data-say="uk" aria-label="英音">英<small>UK</small></button>
-          <button class="sbtn ex" data-ex aria-label="例句遮显">${W.reveal ? '遮' : '显'}<small>例句</small></button>
-        </div>
       </div>
       <div class="meta"><span class="pos">${esc(w.pos)}</span>${esc(w.zh)}</div>
       ${w.c ? `<div class="cm"><span class="k">常考搭配</span><b>${esc(w.c)}</b></div>` : ''}
