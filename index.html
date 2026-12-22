@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c3f52">
+<title>初中英语 1600 词 · 每日打卡</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231c3f52'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='%23fff' font-family='sans-serif'%3E%E8%AF%8D%3C/text%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="初中英语 1600 词 · 按人教 2024 版六册单元顺序的每日背诵与打卡">
+<style>
+  :root{
+    --ink:#14232e; --ink2:#48586a; --muted:#8b98a6;
+    --navy:#1c3f52; --amber:#b4762a; --amber-2:#f4e6cf;
+    --bg:#f4f6f8; --card:#ffffff; --line:#e6ecf1;
+    --ok:#1f7a54; --okbg:#e7f5ee; --warn:#c2410c;
+    --r:18px; --shadow:0 2px 10px rgba(20,40,60,.06), 0 12px 30px rgba(20,40,60,.05);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    padding-bottom:calc(76px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:720px;margin:0 auto;padding:0 16px}
+  .wrap.hd{padding:12px 16px 10px}
+  header{position:sticky;top:0;z-index:20;background:rgba(244,246,248,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  .hd{display:flex;align-items:center;gap:10px;padding:12px 16px 10px}
+  .hd .mid2{min-width:0;flex:1}
+  .hd h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .logo{width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#1c3f52,#2f6b84);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px;letter-spacing:.5px}
+  .hd h1{font-size:16px;margin:0;letter-spacing:.4px}
+  .hd .sub{font-size:11.5px;color:var(--muted);margin-top:1px}
+  .hd .right{flex:0 0 auto;text-align:right;font-size:11.5px;color:var(--muted)}
+  .hd .right b{display:block;font-size:15px;color:var(--navy)}
+
+  nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);
+      border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  nav button{flex:1;background:none;border:0;font:inherit;color:var(--muted);padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;cursor:pointer}
+  nav button i{font-style:normal;font-size:18px;line-height:1}
+  nav button.on{color:var(--navy);font-weight:700}
+
+  .card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;margin:12px 0}
+  .card h2{font-size:13px;letter-spacing:1.2px;color:var(--navy);margin:0 0 10px;text-transform:none}
+  h2.sec{font-size:12.5px;letter-spacing:1.4px;color:var(--muted);margin:22px 0 8px;font-weight:700}
+
+  .pill{display:inline-flex;align-items:center;gap:5px;background:#eef3f6;color:var(--navy);border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:600}
+  .pill.amber{background:var(--amber-2);color:#8a5c14}
+  .pill.ok{background:var(--okbg);color:var(--ok)}
+
+  /* 今日 */
+  .hero{background:linear-gradient(160deg,#1c3f52,#2a5d75);color:#fff;border-radius:22px;padding:18px;box-shadow:0 14px 34px rgba(28,63,82,.22)}
+  .hero .k{font-size:11.5px;opacity:.72;letter-spacing:1.6px}
+  .hero .day{font-size:34px;font-weight:800;letter-spacing:-.5px;margin:2px 0 2px;font-family:Georgia,"Noto Serif SC",serif}
+  .hero .lb{font-size:13px;opacity:.9}
+  .hero .row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .hero .stat{background:rgba(255,255,255,.13);border-radius:12px;padding:7px 11px;font-size:11.5px;backdrop-filter:blur(4px)}
+  .hero .stat b{display:block;font-size:16px;font-weight:700}
+
+  .tasks{list-style:none;margin:0;padding:0}
+  .tasks li{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line)}
+  .tasks li:last-child{border-bottom:0}
+  .ck{flex:0 0 24px;width:24px;height:24px;border-radius:8px;border:1.6px solid #cfd8e0;display:grid;place-items:center;color:transparent;font-size:14px;cursor:pointer;transition:.15s;margin-top:1px}
+  .ck.on{background:var(--ok);border-color:var(--ok);color:#fff}
+  .tk{flex:1;min-width:0}
+  .tk .t{font-weight:650;font-size:14.5px}
+  .tk .t em{font-style:normal;color:var(--muted);font-weight:400;font-size:12px;margin-left:6px}
+  .tk .d{font-size:12.5px;color:var(--ink2);margin-top:2px}
+  .tm{flex:0 0 auto;color:var(--amber);font-weight:700;font-size:12.5px;padding-top:2px}
+
+  /* 单词卡 */
+  .wk{background:#fff;border-radius:22px;box-shadow:var(--shadow);padding:20px 18px 16px;position:relative;overflow:hidden;min-height:262px;display:flex;flex-direction:column}
+  .wk .body{flex:1;display:flex;flex-direction:column;justify-content:center}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+  .chip{padding:5px 10px;border-radius:10px;background:#fff;border:1px solid var(--line);font-size:12px;cursor:pointer;color:var(--ink2);transition:.12s}
+  .chip:active{transform:scale(.96)}
+  .chip.on{background:#e7f5ee;border-color:#bfe3d1;color:#1f7a54;text-decoration:line-through}
+  .chip.st{background:#fdf1e0;border-color:#f0dcbc;color:#8a5c14}
+  .chip.cur{box-shadow:0 0 0 2px #1c3f52 inset}
+  .noc{font-size:12.5px;color:var(--muted);margin-top:14px}
+  .wk .top{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted)}
+  .wk .top .bar{flex:1;height:5px;border-radius:99px;background:#eef2f5;overflow:hidden}
+  .wk .top .bar i{display:block;height:100%;background:linear-gradient(90deg,#2f6b84,#1c3f52);border-radius:99px;transition:width .25s}
+  .word{font-family:Georgia,"Times New Roman","Noto Serif SC",serif;font-size:44px;line-height:1.1;letter-spacing:-.5px;margin:18px 0 6px;word-break:break-word}
+  .word.lg{font-size:34px}
+  .meta{color:var(--ink2);font-size:15px}
+  .meta .pos{color:var(--muted);font-size:12.5px;margin-right:6px}
+  .cm{margin-top:14px;background:#fdf8ef;border:1px solid #f0e2c9;border-radius:12px;padding:9px 12px;font-size:14.5px;color:#6d4a12}
+  .cm b{color:var(--amber)}
+  .cm .k{font-size:11px;color:#a98c5f;letter-spacing:1px;display:block;margin-bottom:2px}
+  .ex{margin-top:8px;color:var(--ink2);font-size:14px;padding-left:2px}
+  .ex .k{font-size:11px;color:var(--muted);letter-spacing:1px;display:block;margin-bottom:2px}
+  .blur{filter:blur(5px);opacity:.55;user-select:none;transition:.2s}
+  .tap2{font-size:11.5px;color:var(--muted);margin-top:10px;text-align:center}
+
+  .acts{display:flex;gap:8px;margin-top:16px}
+  .btn{flex:1;border:0;border-radius:14px;padding:13px 10px;font:inherit;font-weight:700;font-size:14.5px;cursor:pointer;transition:.15s;background:#eef3f6;color:var(--navy)}
+  .btn:active{transform:scale(.98)}
+  .btn.primary{background:linear-gradient(150deg,#25617b,#1c3f52);color:#fff;box-shadow:0 8px 20px rgba(28,63,82,.24)}
+  .btn.gold{background:linear-gradient(150deg,#c98a3c,#a9661f);color:#fff;box-shadow:0 8px 20px rgba(180,118,42,.24)}
+  .btn.ghost{background:#fff;border:1.4px solid var(--line);color:var(--ink2);flex:0 0 auto;padding:13px 16px}
+  .btn.sm{padding:9px 12px;font-size:13px;border-radius:11px;flex:0 0 auto}
+  .btn[disabled]{opacity:.45;cursor:default}
+
+  .daybar{display:flex;align-items:center;gap:8px;margin:14px 0 10px}
+  .daybar .mid{flex:1;text-align:center;font-size:13px;color:var(--ink2)}
+  .daybar .mid b{color:var(--ink);font-size:14.5px}
+
+  /* 附录列表 */
+  .aplist{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}
+  .aprow{display:flex;align-items:flex-start;gap:8px;padding:7px 6px;border-radius:10px;cursor:pointer}
+  .aprow:hover{background:#f7fafc}
+  .aprow .ck{width:18px;height:18px;flex:0 0 18px;border-radius:6px;font-size:11px;margin-top:1px}
+  .aprow .col{min-width:0;flex:1}
+  .aprow .w{font-weight:650;font-size:13.5px;line-height:1.25;word-break:break-word}
+  .aprow .z{color:var(--ink2);font-size:11.5px;line-height:1.3;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .aprow.done .w{color:var(--muted);text-decoration:line-through}
+  .aprow.done .z{color:#b6c0c9}
+
+  /* 复习/进度 */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .kv{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:var(--shadow)}
+  .kv .k{font-size:11.5px;color:var(--muted);letter-spacing:.6px}
+  .kv .v{font-size:22px;font-weight:800;color:var(--navy);line-height:1.2;margin-top:2px}
+  .kv .v small{font-size:12px;font-weight:600;color:var(--muted)}
+  .pbar{height:9px;border-radius:99px;background:#e9eef2;overflow:hidden;margin-top:8px}
+  .pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#3f8a6f,#1f7a54)}
+  .heat{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;margin-top:4px}
+  .heat i{aspect-ratio:1;border-radius:5px;background:#eceff3}
+  .heat i.l1{background:#cfe3da}.heat i.l2{background:#8bc4ac}.heat i.l3{background:#3f8a6f}
+  .heatleg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);margin-top:8px}
+  .heatleg i{width:11px;height:11px;border-radius:3px;display:inline-block}
+
+  .revitem{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}
+  .revitem:last-child{border-bottom:0}
+  .revitem .w{font-weight:650}
+  .revitem .z{color:var(--ink2);font-size:12.5px}
+  .revitem .d{margin-left:auto;font-size:11px;color:var(--muted);white-space:nowrap}
+
+  /* 设置 */
+  label.fl{display:block;font-size:11.5px;color:var(--muted);letter-spacing:.6px;margin:12px 0 4px}
+  input[type=text],input[type=password],select{width:100%;padding:11px 12px;border:1.4px solid var(--line);border-radius:12px;font:inherit;background:#fbfcfd;color:var(--ink)}
+  input:focus,select:focus{outline:0;border-color:#9dbfd0;background:#fff}
+  .hint{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .rowbtns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#c7d0d8;margin-right:5px}
+  .dot.ok{background:#1f7a54}.dot.err{background:#c2410c}.dot.busy{background:#b4762a}
+
+  /* 自测弹层 */
+  .modal{position:fixed;inset:0;z-index:50;background:rgba(12,24,33,.55);backdrop-filter:blur(3px);display:none;align-items:flex-end;justify-content:center}
+  .modal.on{display:flex}
+  .sheet{background:#fff;width:100%;max-width:720px;border-radius:22px 22px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+  .sheet h3{margin:0 0 4px;font-size:16px}
+  .sheet .sub{font-size:12px;color:var(--muted)}
+  .qzh{font-size:26px;font-weight:750;margin:18px 0 4px}
+  .qpos{font-size:12.5px;color:var(--muted)}
+  .qcm{font-size:12.5px;color:#8a5c14;background:#fdf8ef;border-radius:9px;padding:6px 10px;margin-top:8px;display:inline-block}
+  #ans{margin-top:14px;font-size:20px;text-align:center;letter-spacing:.5px}
+  .fb{margin-top:10px;font-size:14px;text-align:center;min-height:22px;font-weight:650}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--warn)}
+  .empty{text-align:center;color:var(--muted);font-size:13.5px;padding:26px 10px}
+  .toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);background:rgba(18,32,42,.92);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.22s;z-index:60;max-width:86%}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  .foot{text-align:center;font-size:11px;color:var(--muted);padding:10px 0 4px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap hd">
+    <div class="logo">词</div>
+    <div class="mid2">
+      <h1>初中英语 1600 词</h1>
+      <div class="sub" id="hdSub">每日打卡 · 按册单元</div>
+    </div>
+    <div class="right">
+      <b id="hdStreak">0 天</b>
+      <span id="hdSync"><span class="dot"></span>本地</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="app"></main>
+
+<nav>
+  <button data-go="today" class="on"><i>◎</i>今日</button>
+  <button data-go="words"><i>▤</i>单词</button>
+  <button data-go="rev"><i>★</i>复习</button>
+  <button data-go="stat"><i>◔</i>进度</button>
+  <button data-go="set"><i>⚙</i>设置</button>
+</nav>
+
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script>
+/* ============ 基础 ============ */
+const DAYS = VOCAB.days, META = VOCAB.meta;
+const ALL_WORDS = (() => {
+  const map = {};
+  DAYS.forEach(d => d.words.forEach(w => { map[w.w] = Object.assign({ day: d.no, label: d.label, type: d.type }, w); }));
+  return map;
+})();
+const TOTAL = Object.keys(ALL_WORDS).length;
+const K_PROG = 'vocab_progress_v1', K_SYNC = 'vocab_sync_v1';
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const dayDiff = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
+
+const TASKS = [
+  { key: 'word',   t: '英语 · 单词卡',   em: '8 分钟',  tm: '8′',  d: '开当天卡片：扫词勾「已会」→ 记搭配 → 读原句 → 复测打星。' },
+  { key: 'read',   t: '英语 · 阅读一篇', em: '8 分钟',  tm: '8′',  d: '独立做题不查词；对答案回原文找依据，只记 2—3 个词组。' },
+  { key: 'retest', t: '英语 · 复测',     em: '4 分钟',  tm: '4′',  d: '只测昨天 + 今天打星的词：遮英文写英文，写错留到明天。' },
+  { key: 'ss',     t: '小四门 · 两科轮换', em: '15 分钟', tm: '15′', d: '6—8 道选择题：心里选 → 核对 → 遮答案口述理由，说不出的打星。' },
+  { key: 'math',   t: '数学 · 精读题干',  em: '20 分钟', tm: '20′', d: '挑 1 道真题不动笔，只写三行：已知、考点、突破口。' },
+  { key: 'math2',  t: '数学 · 刷题',      em: '60 分钟，另计', tm: '60′', d: '正常做题；错题当天按「看答案 → 逆推设条件 → 独立重推」走三遍。' }
+];
+
+/* ============ 状态 ============ */
+function blankState(){ return { v: 1, startDate: null, currentDay: 1, known: {}, star: {}, tasks: {}, logs: {}, updatedAt: 0 }; }
+let S = loadState();
+function loadState(){
+  try { const raw = localStorage.getItem(K_PROG); if (raw) return Object.assign(blankState(), JSON.parse(raw)); } catch(e){}
+  return blankState();
+}
+function saveState(touch){
+  if (touch !== false) S.updatedAt = Date.now();
+  localStorage.setItem(K_PROG, JSON.stringify(S));
+  schedulePush();
+}
+
+/* ============ 同步 ============ */
+let CFG = loadCfg();
+function loadCfg(){ try { return Object.assign({owner:'',repo:'',branch:'main',token:'',auto:true}, JSON.parse(localStorage.getItem(K_SYNC)||'{}')); } catch(e){ return {owner:'',repo:'',branch:'main',token:'',auto:true}; } }
+function saveCfg(){ localStorage.setItem(K_SYNC, JSON.stringify(CFG)); }
+const canSync = () => !!(CFG.owner && CFG.repo && CFG.token);
+const apiPath = () => `https://api.github.com/repos/${CFG.owner}/${CFG.repo}/contents/progress.json`;
+const b64 = str => btoa(unescape(encodeURIComponent(str)));
+const unb64 = b => decodeURIComponent(escape(atob(b.replace(/\n/g, ''))));
+let syncTimer = null, pushTimer = null, lastSha = null;
+
+function setSyncUI(state, text){
+  const el = $('#hdSync'); if (!el) return;
+  el.innerHTML = `<span class="dot ${state}"></span>${text}`;
+}
+function schedulePush(){
+  if (!CFG.auto || !canSync()) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => push(true), 4000);
+}
+async function ghGet(){
+  const r = await fetch(apiPath() + `?ref=${encodeURIComponent(CFG.branch)}&t=${Date.now()}`, {
+    headers: { Authorization: 'Bearer ' + CFG.token, Accept: 'application/vnd.github+json' }
+  });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('读取失败 ' + r.status);
+  const j = await r.json();
+  lastSha = j.sha;
+  return JSON.parse(unb64(j.content));
+}
+async function ghPut(obj){
+  const body = { message: 'progress ' + new Date().toISOString(), content: b64(JSON.stringify(obj)), branch: CFG.branch };
+  if (lastSha) body.sha = lastSha;
+  const r = await fetch(apiPath(), {
+    method: 'PUT',
+    headers: { Authorization: 'Bearer ' + CFG.token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!r.ok) { if (r.status === 409) { lastSha = null; return ghPut(obj); } throw new Error('上传失败 ' + r.status); }
+  const j = await r.json(); lastSha = j.content && j.content.sha;
+}
+function mergeState(a, b){
+  if (!a) return b; if (!b) return a;
+  const m = blankState();
+  m.startDate = [a.startDate, b.startDate].filter(Boolean).sort()[0] || null;
+  m.currentDay = Math.max(a.currentDay || 1, b.currentDay || 1);
+  const uni = (x, y) => { const o = {}; for (const k in x) o[k] = x[k]; for (const k in y) if (!(k in o) || y[k] > o[k]) o[k] = y[k]; return o; };
+  m.known = uni(a.known || {}, b.known || {});
+  m.star  = uni(a.star  || {}, b.star  || {});
+  m.tasks = {};
+  const days = new Set([...Object.keys(a.tasks || {}), ...Object.keys(b.tasks || {})]);
+  days.forEach(d => { m.tasks[d] = Object.assign({}, (a.tasks || {})[d] || {}, (b.tasks || {})[d] || {}); });
+  m.logs = Object.assign({}, a.logs || {}, b.logs || {});
+  m.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0);
+  return m;
+}
+async function pull(silent){
+  if (!canSync()) return false;
+  if (!silent) setSyncUI('busy', '同步中');
+  try {
+    const remote = await ghGet();
+    if (remote) { S = mergeState(S, remote); localStorage.setItem(K_PROG, JSON.stringify(S)); }
+    await ghPut(S);
+    setSyncUI('ok', '已同步');
+    if (!silent) toast('已从仓库同步');
+    render();
+    return true;
+  } catch (e) {
+    setSyncUI('err', '同步失败');
+    if (!silent) toast(e.message + '（检查 token 权限）');
+    return false;
+  }
+}
+async function push(silent){
+  if (!canSync()) return;
+  try { await ghPut(S); setSyncUI('ok', '已同步'); }
+  catch (e) { setSyncUI('err', '待上传'); if (!silent) toast(e.message); }
+}
+
+/* ============ 通用 UI ============ */
+let route = (location.hash || '#today').slice(1);
+if (!['today','words','rev','stat','set'].includes(route)) route = 'today';
+function go(r){ route = r; location.hash = '#' + r; document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.go === r)); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.go));
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200); }
+function esc(s){ return String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function speak(text){
+  if (!window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US'; u.rate = .92;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+/* ============ 统计 ============ */
+function streak(){
+  const ds = Object.keys(S.tasks).filter(d => Object.values(S.tasks[d]).some(Boolean)).sort().reverse();
+  if (!ds.length) return 0;
+  let n = 0, cur = todayStr();
+  if (ds[0] !== cur) { const y = new Date(); y.setDate(y.getDate() - 1); cur = y.toISOString().slice(0, 10); if (ds[0] !== cur) return 0; }
+  for (const d of ds) { if (d === cur) { n++; const p = new Date(cur); p.setDate(p.getDate() - 1); cur = p.toISOString().slice(0, 10); } else if (d < cur) break; }
+  return n;
+}
+const knownCount = () => Object.keys(S.known).length;
+const starCount = () => Object.keys(S.star).length;
+function todayTasks(){ return S.tasks[todayStr()] || {}; }
+function tasksDone(){ const t = todayTasks(); return TASKS.filter(x => t[x.key]).length; }
+
+/* ============ 页面：今日 ============ */
+function viewToday(){
+  const t = todayTasks(), done = tasksDone();
+  const day = DAYS.find(d => d.no === S.currentDay) || DAYS[0];
+  const allDone = done === TASKS.length;
+  return `
+  <div class="hero" style="margin-top:14px">
+    <div class="k">${allDone ? '今天已完成' : '今天要做'}</div>
+    <div class="day">Day ${pad(day.no)}</div>
+    <div class="lb">${esc(day.label)}　·　${day.words.length} 词</div>
+    <div class="row">
+      <div class="stat"><b>${knownCount()}</b>已会词</div>
+      <div class="stat"><b>${starCount()}</b>待复习</div>
+      <div class="stat"><b>${streak()}</b>连续天</div>
+      <div class="stat"><b>${done}/${TASKS.length}</b>今日任务</div>
+    </div>
+  </div>
+
+  <h2 class="sec">今天 6 项 · 55 分钟（数学刷题另计）</h2>
+  <div class="card">
+    <ul class="tasks">
+      ${TASKS.map(x => `
+        <li data-task="${x.key}">
+          <div class="ck ${t[x.key] ? 'on' : ''}">✓</div>
+          <div class="tk">
+            <div class="t">${x.t}<em>${x.em}</em></div>
+            <div class="d">${x.d}</div>
+          </div>
+          <div class="tm">${x.tm}</div>
+        </li>`).join('')}
+    </ul>
+    <div class="rowbtns">
+      <button class="btn primary" id="goWord">开始今天的单词卡 →</button>
+      <button class="btn ghost" id="finishDay" ${allDone ? '' : 'disabled'}>${allDone ? '完成并进入 Day ' + pad(Math.min(89, day.no + 1)) : '勾完 6 项再完成'}</button>
+    </div>
+  </div>
+
+  <h2 class="sec">打卡记录</h2>
+  <div class="card">${heatHtml()}<div class="heatleg"><i style="background:#eceff3"></i>没做<i style="background:#cfe3da"></i>1—2 项<i style="background:#8bc4ac"></i>3—4 项<i style="background:#3f8a6f"></i>5—6 项</div></div>
+  `;
+}
+function heatHtml(){
+  const cells = [];
+  const start = new Date(); start.setDate(start.getDate() - 27);
+  for (let i = 0; i < 28; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const key = d.toISOString().slice(0, 10);
+    const t = S.tasks[key] || {}; const n = TASKS.filter(x => t[x.key]).length;
+    const lv = n === 0 ? '' : n <= 2 ? 'l1' : n <= 4 ? 'l2' : 'l3';
+    cells.push(`<i class="${lv}" title="${key} · ${n}/6"></i>`);
+  }
+  return `<div class="heat">${cells.join('')}</div>`;
+}
+
+/* ============ 页面：单词 ============ */
+let W = { day: null, idx: 0, reveal: true };
+function currentDayObj(){ return DAYS.find(d => d.no === (W.day || S.currentDay)) || DAYS[0]; }
+function viewWords(){
+  const d = currentDayObj();
+  if (d.type === 'app') return viewApp(d);
+  const w = d.words[W.idx] || d.words[0];
+  const known = !!S.known[w.w], starred = !!S.star[w.w];
+  return `
+  <div class="daybar">
+    <button class="btn ghost sm" id="prevDay">‹</button>
+    <div class="mid"><b>Day ${pad(d.no)}</b> · ${esc(d.label)}<br><span style="font-size:11.5px;color:var(--muted)">${d.words.length} 词</span></div>
+    <button class="btn ghost sm" id="nextDay">›</button>
+  </div>
+
+  <div class="wk">
+    <div class="top">
+      <span>${W.idx + 1}/${d.words.length}</span>
+      <div class="bar"><i style="width:${((W.idx + 1) / d.words.length * 100).toFixed(1)}%"></i></div>
+      ${known ? '<span class="pill ok">已会</span>' : starred ? '<span class="pill amber">待复习</span>' : '<span class="pill">新词</span>'}
+    </div>
+    <div class="body">
+      <div class="word ${w.w.length > 11 ? 'lg' : ''}" id="tapWord">${esc(w.w)}</div>
+      <div class="meta"><span class="pos">${esc(w.pos)}</span>${esc(w.zh)}</div>
+      ${w.c ? `<div class="cm"><span class="k">常考搭配</span><b>${esc(w.c)}</b></div>` : ''}
+      ${w.e ? `<div class="ex"><span class="k">教材原句</span><span class="${W.reveal ? '' : 'blur'}">${esc(w.e)}</span></div>` : ''}
+      ${(!w.c && !w.e) ? '<div class="noc">这个词只要认得意思，没有固定搭配要背。</div>' : ''}
+    </div>
+    <div class="tap2" id="tapHint">点单词发音　·　点这里遮/显例句</div>
+  </div>
+
+  <div class="acts">
+    <button class="btn" id="starBtn">${starred ? '取消星标' : '不会 打星'}</button>
+    <button class="btn primary" id="knownBtn">${known ? '下一个 ›' : '已会 · 下一个 ›'}</button>
+  </div>
+  <div class="acts" style="margin-top:8px">
+    <button class="btn" id="prevW">‹ 上一个</button>
+    <button class="btn" id="selfTest">自测这一页 8 词</button>
+    <button class="btn" id="nextW">下一个 ›</button>
+  </div>
+
+  <h2 class="sec">本页 ${d.words.length} 词</h2>
+  <div class="card" style="padding:12px 14px">
+    <div class="chips">
+      ${d.words.map((x, i) => `<div class="chip ${S.known[x.w] ? 'on' : ''} ${S.star[x.w] ? 'st' : ''} ${i === W.idx ? 'cur' : ''}" data-chip="${i}">${esc(x.w)}</div>`).join('')}
+    </div>
+  </div>
+  `;
+}
+function viewApp(d){
+  const rows = d.words.map(w => {
+    const k = !!S.known[w.w];
+    return `<div class="aprow ${k ? 'done' : ''}" data-ap="${esc(w.w)}"><div class="ck ${k ? 'on' : ''}">✓</div><div class="col"><div class="w">${esc(w.w)}</div><div class="z">${esc(w.zh)}</div></div></div>`;
+  }).join('');
+  return `
+  <div class="daybar">
+    <button class="btn ghost sm" id="prevDay">‹</button>
+    <div class="mid"><b>Day ${pad(d.no)}</b> · 附录 ${d.words.length} 词<br><span style="font-size:11.5px;color:var(--muted)">认得的直接勾掉，2 分钟过完</span></div>
+    <button class="btn ghost sm" id="nextDay">›</button>
+  </div>
+  <div class="card"><div class="aplist">${rows}</div></div>`;
+}
+
+/* ============ 页面：复习 ============ */
+function viewRev(){
+  const list = Object.keys(S.star).map(w => ALL_WORDS[w]).filter(Boolean)
+    .sort((a, b) => a.day - b.day);
+  if (!list.length) return `<div class="card empty">还没有打星的词。<br>在单词卡里点「不会 打星」，这里就会收着它们。</div>`;
+  const byDay = {};
+  list.forEach(w => { (byDay[w.day] = byDay[w.day] || []).push(w); });
+  return `
+  <div class="grid2" style="margin-top:14px">
+    <div class="kv"><div class="k">待复习词</div><div class="v">${list.length}<small> 个</small></div></div>
+    <div class="kv"><div class="k">已会</div><div class="v">${knownCount()}<small> / ${TOTAL}</small></div></div>
+  </div>
+  <h2 class="sec">只测这些：遮英文写英文，写对划掉</h2>
+  ${Object.keys(byDay).sort((a, b) => a - b).map(day => {
+    const d = DAYS.find(x => x.no == day);
+    return `<div class="card">
+      <h2>Day ${pad(day)} · ${esc(d ? d.label : '')}</h2>
+      ${byDay[day].map(w => `
+        <div class="revitem">
+          <div class="ck" data-unstar="${esc(w.w)}">✓</div>
+          <div><div class="w">${esc(w.w)}</div><div class="z">${esc(w.c || w.zh)}</div></div>
+          <div class="d">${esc(w.zh)}</div>
+        </div>`).join('')}
+    </div>`;
+  }).join('')}
+  <div class="rowbtns"><button class="btn" id="testStars">随机测 10 个星号词</button></div>`;
+}
+
+/* ============ 页面：进度 ============ */
+function viewStat(){
+  const k = knownCount(), pct = (k / TOTAL * 100).toFixed(1);
+  const books = [['七上', 1], ['七下', 2], ['八上', 3], ['八下', 4], ['九上', 5], ['九下', 6]];
+  const per = books.map(([n, bi]) => {
+    const ws = Object.values(ALL_WORDS).filter(w => {
+      const d = DAYS.find(x => x.no === w.day);
+      return d && d.type === 'main' && (w.label || '').startsWith(n);
+    });
+    const done = ws.filter(w => S.known[w.w]).length;
+    return { n, done, total: ws.length };
+  });
+  const logged = Object.keys(S.tasks).filter(d => Object.values(S.tasks[d]).some(Boolean)).length;
+  return `
+  <div class="card" style="margin-top:14px">
+    <h2>总体进度</h2>
+    <div style="display:flex;align-items:baseline;gap:8px"><div style="font-size:36px;font-weight:800;font-family:Georgia,serif;color:var(--navy)">${pct}<span style="font-size:16px">%</span></div>
+      <div style="color:var(--muted);font-size:13px">已会 ${k} / ${TOTAL} 词</div></div>
+    <div class="pbar"><i style="width:${pct}%"></i></div>
+  </div>
+  <div class="grid2">
+    <div class="kv"><div class="k">连续打卡</div><div class="v">${streak()}<small> 天</small></div></div>
+    <div class="kv"><div class="k">累计打卡</div><div class="v">${logged}<small> 天</small></div></div>
+    <div class="kv"><div class="k">待复习</div><div class="v">${starCount()}<small> 词</small></div></div>
+    <div class="kv"><div class="k">当前进度</div><div class="v">Day ${pad(S.currentDay)}<small> / 89</small></div></div>
+  </div>
+  <h2 class="sec">各册已会</h2>
+  <div class="card">
+    ${per.map(p => `<div style="margin:9px 0">
+      <div style="display:flex;font-size:13px"><b style="width:44px">${p.n}</b><span style="color:var(--muted)">${p.done}/${p.total}</span>
+      <span style="margin-left:auto;color:var(--ink2)">${p.total ? (p.done / p.total * 100).toFixed(0) : 0}%</span></div>
+      <div class="pbar" style="height:7px"><i style="width:${p.total ? (p.done / p.total * 100) : 0}%"></i></div></div>`).join('')}
+  </div>
+  <h2 class="sec">最近 28 天</h2>
+  <div class="card">${heatHtml()}</div>`;
+}
+
+/* ============ 页面：设置 ============ */
+function viewSet(){
+  return `
+  <h2 class="sec">跨设备同步（GitHub）</h2>
+  <div class="card">
+    <div style="font-size:12.5px;color:var(--ink2);line-height:1.6">
+      进度存在你自己仓库的 <b>progress.json</b> 里，手机和电脑共用一个进度。
+      需要在页面里填一次 <b>owner / 仓库名 / token</b>，token 只存在这台设备的浏览器里。
+    </div>
+    <label class="fl">GitHub 用户名</label><input id="sOwner" type="text" placeholder="例如 zhangsan" value="${esc(CFG.owner)}">
+    <label class="fl">仓库名</label><input id="sRepo" type="text" placeholder="例如 vocab1600" value="${esc(CFG.repo)}">
+    <label class="fl">分支</label><input id="sBranch" type="text" placeholder="main" value="${esc(CFG.branch)}">
+    <label class="fl">Token（fine-grained，仅这个仓库的 Contents 读写）</label><input id="sToken" type="password" placeholder="github_pat_..." value="${esc(CFG.token)}">
+    <div class="rowbtns">
+      <button class="btn primary" id="saveCfg">保存并同步</button>
+      <button class="btn" id="pullBtn">从仓库拉取</button>
+      <button class="btn" id="pushBtn">上传到仓库</button>
+    </div>
+    <div class="hint">同步状态：<span id="cfgState">${canSync() ? '已配置，' + (CFG.auto ? '自动同步开' : '自动同步关') : '未配置，仅存本机'}</span></div>
+  </div>
+
+  <h2 class="sec">备份</h2>
+  <div class="card">
+    <div class="hint" style="margin-top:0">没配同步也能用：导出一个 JSON 文件，换设备时导入即可。</div>
+    <div class="rowbtns">
+      <button class="btn" id="exportBtn">导出进度</button>
+      <button class="btn" id="importBtn">导入进度</button>
+      <input id="importFile" type="file" accept="application/json" style="display:none">
+    </div>
+  </div>
+
+  <h2 class="sec">危险区</h2>
+  <div class="card">
+    <div class="rowbtns">
+      <button class="btn" id="resetTasks">只清空打卡记录</button>
+      <button class="btn" id="resetAll" style="color:#c2410c">清空全部进度</button>
+    </div>
+    <div class="hint">清空只影响本机，已上传到仓库的进度会在下次同步时被覆盖。</div>
+  </div>
+
+  <div class="foot">初中英语 1600 词 · 每日打卡<br>数据：人教 2024 版六册单元顺序 · 教材原句</div>`;
+}
+
+/* ============ 自测 ============ */
+let TEST = null;
+function startTest(words){
+  if (!words || !words.length) { toast('这一页没有可测的词'); return; }
+  const pool = words.slice().sort(() => Math.random() - .5).slice(0, Math.min(8, words.length));
+  TEST = { pool, i: 0, ok: 0, total: pool.length };
+  drawTest();
+  $('#modal').classList.add('on');
+}
+function drawTest(){
+  if (!TEST) return;
+  if (TEST.i >= TEST.total) {
+    $('#sheet').innerHTML = `
+      <h3>自测完成</h3>
+      <div class="sub">对 ${TEST.ok} / ${TEST.total} 个</div>
+      <div style="margin:18px 0;font-size:15px">${TEST.ok === TEST.total ? '全对，这一页可以往下走了。' : '错的已经自动标星，明天复测会再出现。'}</div>
+      <div class="rowbtns"><button class="btn primary" onclick="closeTest()">好</button></div>`;
+    const key = todayStr(); S.logs[key] = S.logs[key] || {}; S.logs[key].test = { ok: TEST.ok, total: TEST.total };
+    saveState(); render();
+    return;
+  }
+  const w = TEST.pool[TEST.i];
+  $('#sheet').innerHTML = `
+    <h3>自测 ${TEST.i + 1}/${TEST.total}</h3>
+    <div class="sub">看中文写英文，写完按回车</div>
+    <div class="qzh">${esc(w.zh)}</div>
+    <div class="qpos">${esc(w.pos || '')}</div>
+    ${w.c ? `<div class="qcm">搭配提示：${esc(hideWord(w.c, w.w))}</div>` : ''}
+    <input id="ans" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="写出英文">
+    <div class="fb" id="fb"></div>
+    <div class="rowbtns">
+      <button class="btn primary" id="checkBtn">对答案</button>
+      <button class="btn ghost" onclick="closeTest()">退出</button>
+    </div>`;
+  const inp = $('#ans'); inp.focus();
+  inp.onkeydown = e => { if (e.key === 'Enter') checkAnswer(); };
+  $('#checkBtn').onclick = checkAnswer;
+}
+function hideWord(text, word){
+  const base = word.split('/')[0];
+  let t = String(text);
+  [word, base].forEach(x => { if (x) t = t.replace(new RegExp('(?<![A-Za-z])' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z])', 'gi'), '＿＿'); });
+  return t;
+}
+function checkAnswer(){
+  const w = TEST.pool[TEST.i]; const v = ($('#ans').value || '').trim().toLowerCase();
+  if (!v) return;
+  const ans = w.w.toLowerCase().replace(/\s+/g, ' ');
+  const ok = v === ans || v.replace(/[.,;:!?]/g, '') === ans.replace(/[.,;:!?]/g, '');
+  const fb = $('#fb');
+  if (ok) { fb.className = 'fb ok'; fb.textContent = '对 ✓'; TEST.ok++; delete S.star[w.w]; }
+  else { fb.className = 'fb no'; fb.textContent = '应该是：' + w.w; S.star[w.w] = Date.now(); }
+  saveState();
+  speak(w.w);
+  setTimeout(() => { TEST.i++; drawTest(); }, ok ? 620 : 1350);
+}
+function closeTest(){ TEST = null; $('#modal').classList.remove('on'); render(); }
+window.closeTest = closeTest;
+$('#modal').onclick = e => { if (e.target.id === 'modal') closeTest(); };
+
+/* ============ 渲染 & 事件 ============ */
+function render(){
+  $('#hdStreak').textContent = streak() + ' 天';
+  setSyncUI(canSync() ? (S.updatedAt ? 'ok' : '') : '', canSync() ? '已配置' : '本地');
+  const app = $('#app');
+  if (route === 'today') app.innerHTML = viewToday();
+  else if (route === 'words') app.innerHTML = viewWords();
+  else if (route === 'rev') app.innerHTML = viewRev();
+  else if (route === 'stat') app.innerHTML = viewStat();
+  else app.innerHTML = viewSet();
+  bind();
+}
+function bind(){
+  if (route === 'today') {
+    document.querySelectorAll('li[data-task]').forEach(li => li.onclick = () => {
+      const k = li.dataset.task, d = todayStr();
+      S.tasks[d] = S.tasks[d] || {};
+      if (S.tasks[d][k]) delete S.tasks[d][k]; else S.tasks[d][k] = Date.now();
+      if (!S.startDate) S.startDate = d;
+      saveState(); render();
+    });
+    const gw = $('#goWord'); if (gw) gw.onclick = () => { W.day = S.currentDay; W.idx = 0; go('words'); };
+    const fd = $('#finishDay');
+    if (fd) fd.onclick = () => {
+      S.currentDay = Math.min(89, S.currentDay + 1); saveState(); toast('已记录，明天做 Day ' + pad(S.currentDay)); render();
+    };
+  }
+  if (route === 'words') {
+    const d = currentDayObj();
+    $('#prevDay') && ($('#prevDay').onclick = () => { W.day = Math.max(1, d.no - 1); W.idx = 0; render(); });
+    $('#nextDay') && ($('#nextDay').onclick = () => { W.day = Math.min(89, d.no + 1); W.idx = 0; render(); });
+    if (d.type === 'app') {
+      document.querySelectorAll('[data-ap]').forEach(el => el.onclick = () => {
+        const w = el.dataset.ap;
+        if (S.known[w]) delete S.known[w]; else S.known[w] = Date.now();
+        saveState(); render();
+      });
+      return;
+    }
+    const w = d.words[W.idx];
+    $('#tapWord') && ($('#tapWord').onclick = () => speak(w.w));
+    $('#tapHint') && ($('#tapHint').onclick = () => { W.reveal = !W.reveal; render(); });
+    $('#knownBtn') && ($('#knownBtn').onclick = () => {
+      S.known[w.w] = Date.now(); delete S.star[w.w];
+      const t = todayStr(); S.tasks[t] = S.tasks[t] || {}; S.tasks[t].word = S.tasks[t].word || Date.now();
+      advance(d); saveState();
+    });
+    $('#starBtn') && ($('#starBtn').onclick = () => {
+      if (S.star[w.w]) delete S.star[w.w]; else { S.star[w.w] = Date.now(); delete S.known[w.w]; }
+      saveState(); render();
+    });
+    $('#nextW') && ($('#nextW').onclick = () => advance(d, true));
+    $('#prevW') && ($('#prevW').onclick = () => { W.idx = Math.max(0, W.idx - 1); render(); });
+    $('#selfTest') && ($('#selfTest').onclick = () => startTest(d.words));
+    document.querySelectorAll('[data-chip]').forEach(el => el.onclick = () => { W.idx = +el.dataset.chip; render(); });
+  }
+  if (route === 'rev') {
+    document.querySelectorAll('[data-unstar]').forEach(el => el.onclick = () => {
+      const w = el.dataset.unstar; delete S.star[w]; S.known[w] = Date.now(); saveState(); render();
+    });
+    $('#testStars') && ($('#testStars').onclick = () => {
+      const ws = Object.keys(S.star).map(k => ALL_WORDS[k]).filter(Boolean);
+      startTest(ws);
+    });
+  }
+  if (route === 'set') {
+    $('#saveCfg').onclick = async () => {
+      CFG = { owner: $('#sOwner').value.trim(), repo: $('#sRepo').value.trim(), branch: $('#sBranch').value.trim() || 'main', token: $('#sToken').value.trim(), auto: true };
+      saveCfg(); const ok = await pull(false);
+      $('#cfgState').textContent = ok ? '已连接，自动同步已开' : '连接失败，检查 token 与仓库名';
+    };
+    $('#pullBtn').onclick = () => pull(false);
+    $('#pushBtn').onclick = async () => { await push(false); toast('已上传'); };
+    $('#exportBtn').onclick = () => {
+      const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = 'vocab-progress-' + todayStr() + '.json'; a.click();
+    };
+    $('#importBtn').onclick = () => $('#importFile').click();
+    $('#importFile').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { try { S = mergeState(S, JSON.parse(r.result)); saveState(); toast('已导入'); render(); } catch (err) { toast('文件格式不对'); } };
+      r.readAsText(f);
+    };
+    $('#resetTasks').onclick = () => { if (confirm('清空所有打卡记录？单词进度保留')) { S.tasks = {}; saveState(); toast('打卡记录已清空'); render(); } };
+    $('#resetAll').onclick = () => { if (confirm('清空全部进度（已会、星标、打卡）？')) { S = blankState(); saveState(); toast('已重置'); render(); } };
+  }
+}
+function advance(d, keepStep){
+  if (W.idx < d.words.length - 1) { W.idx++; }
+  else { toast('这一页过完了，翻到 Day ' + pad(Math.min(89, d.no + 1))); W.day = Math.min(89, d.no + 1); W.idx = 0; }
+  render();
+}
+
+/* 启动 */
+render();
+if (canSync() && CFG.auto) setTimeout(() => pull(true), 600);
+</script>
+</body>
+</html>
