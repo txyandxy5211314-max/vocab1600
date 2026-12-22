@@ -83,7 +83,7 @@
   .wk .top{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted)}
   .wk .top .bar{flex:1;height:5px;border-radius:99px;background:#eef2f5;overflow:hidden}
   .wk .top .bar i{display:block;height:100%;background:linear-gradient(90deg,#2f6b84,#1c3f52);border-radius:99px;transition:width .25s}
-  .word{font-family:Georgia,"Times New Roman","Noto Serif SC",serif;font-size:44px;line-height:1.1;letter-spacing:-.5px;margin:18px 0 6px;word-break:break-word}
+  .word{font-family:Georgia,"Times New Roman","Noto Serif SC",serif;font-size:44px;line-height:1.1;letter-spacing:-.5px;margin:10px 0 4px;word-break:break-word}
   .word.lg{font-size:34px}
   .meta{color:var(--ink2);font-size:15px}
   .meta .pos{color:var(--muted);font-size:12.5px;margin-right:6px}
@@ -94,6 +94,21 @@
   .ex .k{font-size:11px;color:var(--muted);letter-spacing:1px;display:block;margin-bottom:2px}
   .blur{filter:blur(5px);opacity:.55;user-select:none;transition:.2s}
   .tap2{font-size:11.5px;color:var(--muted);margin-top:10px;text-align:center}
+
+  /* 发音 / 遮显 小方块 */
+  .wrow{display:flex;align-items:center;gap:12px}
+  .wrow .word{flex:1;min-width:0}
+  .spks{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+  .sbtn{width:46px;height:38px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--navy);
+        display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+        font:inherit;font-size:14px;font-weight:750;line-height:1;cursor:pointer;
+        box-shadow:0 1px 2px rgba(20,40,60,.05);transition:transform .12s,background .12s}
+  .sbtn small{font-size:8.5px;font-weight:700;color:var(--muted);letter-spacing:.6px}
+  .sbtn:active{transform:scale(.93)}
+  .sbtn.play{background:linear-gradient(150deg,#25617b,#1c3f52);color:#fff;border-color:transparent;box-shadow:0 6px 14px rgba(28,63,82,.25)}
+  .sbtn.play small{color:rgba(255,255,255,.8)}
+  .sbtn.ex{background:#fdf8ef;border-color:#f0e2c9;color:var(--amber)}
+  .sbtn.ex small{color:#a98c5f}
 
   .acts{display:flex;gap:8px;margin-top:16px}
   .btn{flex:1;border:0;border-radius:14px;padding:13px 10px;font:inherit;font-weight:700;font-size:14.5px;cursor:pointer;transition:.15s;background:#eef3f6;color:var(--navy)}
@@ -318,12 +333,35 @@ function go(r){ route = r; location.hash = '#' + r; document.querySelectorAll('n
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.go));
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200); }
 function esc(s){ return String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
-function speak(text){
+/* 发音：真人音（有道音频）优先，失败回退系统 TTS */
+let AUD = null;
+function tts(text, lang){
   if (!window.speechSynthesis) return;
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'en-US'; u.rate = .92;
+  u.lang = lang; u.rate = .9;
+  const vs = (speechSynthesis.getVoices() || []).filter(v => (v.lang || '').replace('_', '-').toLowerCase().startsWith('en'));
+  const pick = lang === 'en-GB'
+    ? vs.find(v => /en[-_]GB|UK|British/i.test(v.lang + ' ' + v.name))
+    : vs.find(v => /en[-_]US|United States/i.test(v.lang + ' ' + v.name));
+  if (pick) u.voice = pick;
   speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
+function speakWord(word, accent){
+  const w = String(word || '').split('/')[0].trim();
+  if (!w) return;
+  const lang = accent === 'uk' ? 'en-GB' : 'en-US';
+  const url = 'https://dict.youdao.com/dictvoice?audio=' + encodeURIComponent(w) + '&type=' + (accent === 'uk' ? 1 : 2);
+  try {
+    if (!AUD) AUD = new Audio();
+    AUD.onerror = () => tts(w, lang);
+    AUD.pause();
+    AUD.src = url;
+    const p = AUD.play();
+    if (p && p.catch) p.catch(() => tts(w, lang));
+  } catch (e) { tts(w, lang); }
+}
+function speak(text){ speakWord(text, 'us'); }
+
 
 /* ============ 统计 ============ */
 function streak(){
@@ -408,6 +446,10 @@ function viewWords(){
     <button class="btn ghost sm" id="nextDay">›</button>
   </div>
 
+  <div style="margin:-4px 0 10px">
+    <button class="btn sm" id="unitIdx" style="width:100%;background:#fff;border:1.4px solid var(--line)">☰ 按册 · 单元查词（六册全部单元）</button>
+  </div>
+
   <div class="wk">
     <div class="top">
       <span>${W.idx + 1}/${d.words.length}</span>
@@ -415,13 +457,19 @@ function viewWords(){
       ${known ? '<span class="pill ok">已会</span>' : starred ? '<span class="pill amber">待复习</span>' : '<span class="pill">新词</span>'}
     </div>
     <div class="body">
-      <div class="word ${w.w.length > 11 ? 'lg' : ''}" id="tapWord">${esc(w.w)}</div>
+      <div class="wrow">
+        <div class="word ${w.w.length > 11 ? 'lg' : ''}" id="tapWord">${esc(w.w)}</div>
+        <div class="spks">
+          <button class="sbtn" data-say="us" aria-label="美音">美<small>US</small></button>
+          <button class="sbtn" data-say="uk" aria-label="英音">英<small>UK</small></button>
+          <button class="sbtn ex" data-ex aria-label="例句遮显">${W.reveal ? '遮' : '显'}<small>例句</small></button>
+        </div>
+      </div>
       <div class="meta"><span class="pos">${esc(w.pos)}</span>${esc(w.zh)}</div>
       ${w.c ? `<div class="cm"><span class="k">常考搭配</span><b>${esc(w.c)}</b></div>` : ''}
       ${w.e ? `<div class="ex"><span class="k">教材原句</span><span class="${W.reveal ? '' : 'blur'}">${esc(w.e)}</span></div>` : ''}
       ${(!w.c && !w.e) ? '<div class="noc">这个词只要认得意思，没有固定搭配要背。</div>' : ''}
     </div>
-    <div class="tap2" id="tapHint">点单词发音　·　点这里遮/显例句</div>
   </div>
 
   <div class="acts">
@@ -455,6 +503,48 @@ function viewApp(d){
   </div>
   <div class="card"><div class="aplist">${rows}</div></div>`;
 }
+
+/* ============ 按册 · 单元索引 ============ */
+const BOOKS = ['七上', '七下', '八上', '八下', '九上', '九下'];
+function openUnitIndex(){
+  const body = BOOKS.map(bk => {
+    const ds = DAYS.filter(d => d.type === 'main' && String(d.label).startsWith(bk));
+    if (!ds.length) return '';
+    const tot = ds.reduce((a, d) => a + d.words.length, 0);
+    const kn = ds.reduce((a, d) => a + d.words.filter(w => S.known[w.w]).length, 0);
+    return `<div style="margin:16px 0 4px;display:flex;align-items:baseline;gap:8px">
+        <b style="font-size:15px;color:var(--navy)">${bk}</b>
+        <span style="font-size:11.5px;color:var(--muted)">${ds.length} 天 · ${tot} 词 · 已会 ${kn}</span>
+      </div>
+      ${ds.map(d => {
+        const k = d.words.filter(w => S.known[w.w]).length;
+        const unit = String(d.label).replace(bk, '').replace(/^[\s·]+/, '').trim() || '整册复习';
+        return `<div class="revitem" data-jump="${d.no}" style="cursor:pointer">
+          <div><div class="w" style="font-size:13.5px">${esc(unit)}</div>
+          <div class="z">Day ${pad(d.no)} · ${d.words.length} 词</div></div>
+          <div class="d">已会 ${k}</div></div>`;
+      }).join('')}`;
+  }).join('');
+  const appDays = DAYS.filter(d => d.type === 'app');
+  $('#sheet').innerHTML = `
+    <h3>按册 · 单元查词</h3>
+    <div class="sub">点任意一行，直接跳到那一天的单词卡</div>
+    ${body}
+    <div style="margin:16px 0 4px"><b style="font-size:15px;color:var(--navy)">附录</b>
+      <span style="font-size:11.5px;color:var(--muted)"> 教材未单列的课标词 ${appDays.length} 天</span></div>
+    <div class="revitem" data-jump="${appDays.length ? appDays[0].no : 68}" style="cursor:pointer">
+      <div><div class="w" style="font-size:13.5px">课标补充词</div>
+      <div class="z">Day ${pad(appDays.length ? appDays[0].no : 68)} 起 · 每页 24 词</div></div>
+      <div class="d">去背</div></div>
+    <div class="rowbtns"><button class="btn ghost" onclick="closeTest()">关闭</button></div>`;
+  $('#modal').classList.add('on');
+  document.querySelectorAll('[data-jump]').forEach(el => el.onclick = () => {
+    W.day = +el.dataset.jump; W.idx = 0;
+    $('#modal').classList.remove('on');
+    render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}
+window.openUnitIndex = openUnitIndex;
 
 /* ============ 页面：复习 ============ */
 function viewRev(){
@@ -655,6 +745,7 @@ function bind(){
     const d = currentDayObj();
     $('#prevDay') && ($('#prevDay').onclick = () => { W.day = Math.max(1, d.no - 1); W.idx = 0; render(); });
     $('#nextDay') && ($('#nextDay').onclick = () => { W.day = Math.min(89, d.no + 1); W.idx = 0; render(); });
+    $('#unitIdx') && ($('#unitIdx').onclick = () => openUnitIndex());
     if (d.type === 'app') {
       document.querySelectorAll('[data-ap]').forEach(el => el.onclick = () => {
         const w = el.dataset.ap;
@@ -664,8 +755,12 @@ function bind(){
       return;
     }
     const w = d.words[W.idx];
-    $('#tapWord') && ($('#tapWord').onclick = () => speak(w.w));
-    $('#tapHint') && ($('#tapHint').onclick = () => { W.reveal = !W.reveal; render(); });
+    $('#tapWord') && ($('#tapWord').onclick = () => speakWord(w.w, 'us'));
+    document.querySelectorAll('[data-say]').forEach(b => b.onclick = () => {
+      b.classList.add('play'); setTimeout(() => b.classList.remove('play'), 220);
+      speakWord(w.w, b.dataset.say);
+    });
+    document.querySelector('[data-ex]') && (document.querySelector('[data-ex]').onclick = () => { W.reveal = !W.reveal; render(); });
     $('#knownBtn') && ($('#knownBtn').onclick = () => {
       S.known[w.w] = Date.now(); delete S.star[w.w];
       const t = todayStr(); S.tasks[t] = S.tasks[t] || {}; S.tasks[t].word = S.tasks[t].word || Date.now();
