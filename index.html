@@ -665,13 +665,17 @@ function viewSet(){
 /* ============ 背完即练：搭配 / 句子填空（选择式） ============ */
 let Q = null;
 function shuffle(a){ const x=a.slice(); for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; }
-function distractors(d, exclude, n, wordLevel){
-  const pool = d.words.filter(x=>x.w!==exclude).map(x=> wordLevel ? x.w : x.zh);
-  const all = Object.values(ALL_WORDS).filter(x=>x.w!==exclude).map(x=> wordLevel ? x.w : x.zh);
-  const out=[]; const seen=new Set([String(exclude)]);
-  const push=v=>{ v=String(v||'').trim(); if(v && !seen.has(v) && out.length<n){seen.add(v);out.push(v);} };
-  shuffle(pool).forEach(push); shuffle(all).forEach(push);
-  return out.slice(0,n);
+const POS_TOK=['adj','adv','prep','conj','pron','modal','art','int','num','n','v'];
+function posTags(p){ p=String(p||'').toLowerCase(); const out=[]; for(const t of POS_TOK){ if(p.includes(t) && !out.includes(t)) out.push(t); } return out; }
+function samePos(a,b){ const A=posTags(a), B=posTags(b); if(!A.length||!B.length) return A.length===B.length; return A.some(t=>B.includes(t)); }
+function distractors(d, target, n, wordLevel, pos){
+  const val=x=> wordLevel ? x.w : x.zh;
+  const seen=new Set([String(target).trim()]); const out=[];
+  const add=x=>{ const v=String(val(x)).trim(); if(v && !seen.has(v) && out.length<n){ seen.add(v); out.push(x); } };
+  const all=Object.values(ALL_WORDS);
+  const stage=(pool, same)=> shuffle(pool).forEach(x=>{ if(same && !samePos(pos,x.pos)) return; add(x); });
+  stage(d.words, true); stage(all, true); stage(d.words, false); stage(all, false);
+  return out.slice(0,n).map(val);
 }
 function blankSentence(sent, word){
   const base=word.split('/')[0].trim();
@@ -683,14 +687,14 @@ function blankSentence(sent, word){
 function buildQ(w, d){
   if(w.e){
     const blank=blankSentence(w.e, w.w);
-    if(blank) return {type:'sent', word:w.w, pos:w.pos, sent:blank, answer:w.w, options:shuffle([w.w, ...distractors(d,w.w,3,true)]), zh:w.zh};
+    if(blank) return {type:'sent', word:w.w, pos:w.pos, sent:blank, answer:w.w, options:shuffle([w.w, ...distractors(d,w.w,3,true,w.pos)]), zh:w.zh};
   }
   if(w.c){
     const en=w.c.split('（')[0].trim();
     const ans=(w.c.match(/（([^）]+)）/)||[])[1]||w.zh;
-    return {type:'pair', word:w.w, pos:w.pos, en, answer:ans, options:shuffle([ans, ...distractors(d,ans,3,false)]), zh:w.zh};
+    return {type:'pair', word:w.w, pos:w.pos, en, answer:ans, options:shuffle([ans, ...distractors(d,ans,3,false,w.pos)]), zh:w.zh};
   }
-  return {type:'meaning', word:w.w, pos:w.pos, answer:w.zh, options:shuffle([w.zh, ...distractors(d,w.zh,3,false)]), zh:w.zh};
+  return {type:'meaning', word:w.w, pos:w.pos, answer:w.zh, options:shuffle([w.zh, ...distractors(d,w.zh,3,false,w.pos)]), zh:w.zh};
 }
 function openQ(q,d){ Q={q,d,picked:null,checked:false}; $('#modal').classList.add('on'); drawQ(); }
 function closeQ(){ Q=null; $('#modal').classList.remove('on'); }
