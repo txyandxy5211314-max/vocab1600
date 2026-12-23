@@ -1043,8 +1043,10 @@ function bind(){
       return;
     });
     $('#starBtn') && ($('#starBtn').onclick = () => {
-      if (S.star[w.w]) delete S.star[w.w]; else { S.star[w.w] = Date.now(); delete S.known[w.w]; }
-      savePos(); render();
+      if (S.star[w.w]) { delete S.star[w.w]; savePos(); render(); return; }   /* 取消星标：留在本词 */
+      S.star[w.w] = Date.now(); delete S.known[w.w];
+      savePos();
+      advance(d);                                                            /* 打星后直接进下一个 */
     });
     $('#nextW') && ($('#nextW').onclick = () => advance(d, true));
     $('#prevW') && ($('#prevW').onclick = () => { W.idx = Math.max(0, W.idx - 1); savePos(); render(); });
