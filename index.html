@@ -93,6 +93,12 @@
   .ex{margin-top:10px;background:#eef5f9;border:1px solid #d3e6ee;border-radius:12px;padding:9px 12px;color:#12303f;font-size:14.5px;line-height:1.6}
   .ex .k{font-size:11px;color:#2f6b84;letter-spacing:1px;display:block;margin-bottom:2px}
   .blur{filter:blur(5px);opacity:.55;user-select:none;transition:.2s}
+  .sayable{position:relative;padding-right:34px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,box-shadow .15s}
+  .sayable .spk{position:absolute;right:10px;top:10px;width:17px;height:17px;fill:none;stroke:#c0a173;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+  .ex.sayable .spk{stroke:#5d94ab;top:12px}
+  .sayable:active{background:#f1f7fb}
+  .sayable.on{box-shadow:inset 0 0 0 1.6px #7fb3c9}
+  .sayhint{font-size:11px;color:var(--muted);margin-top:8px;text-align:center}
   .tap2{font-size:11.5px;color:var(--muted);margin-top:10px;text-align:center}
 
   /* 发音 / 遮显 小方块 */
@@ -374,6 +380,39 @@ function speakWord(word, accent){
 }
 function speak(text){ speakWord(text, 'us'); }
 
+/* 常考搭配 / 教材原句朗读：只读英文，中文释义与括号一律跳过 */
+function engOnly(s){
+  let t = String(s || '');
+  t = t.replace(/[（(][^）)]*[）)]/g, ' ');            /* 去掉括号里的中文注释 */
+  t = t.replace(/[\u4e00-\u9fff][\u4e00-\u9fff，。、；：！？…—]*/g, ' ');
+  t = t.replace(/[（）()。，、；：！？“”‘’…—·]/g, ' ');
+  t = t.replace(/\bsb\b/gi, 'somebody').replace(/\bsth\b/gi, 'something');
+  return t.replace(/\s+/g, ' ').trim();
+}
+let AUD2 = null;
+function speakEn(text){
+  const t = engOnly(text); if (!t) return;
+  const isSent = t.split(/\s+/).length > 3 || /[.?!]/.test(t);
+  if (!isSent) { speakWord(t, 'us'); return; }        /* 短语：用真人词库音频 */
+  try {                                              /* 整句：用句子语音，失败再退回系统朗读 */
+    if (!AUD2) AUD2 = new Audio();
+    AUD2.onerror = () => tts(t, 'en-US');
+    AUD2.pause();
+    AUD2.src = 'https://fanyi.baidu.com/gettts?lan=en&spd=3&source=web&text=' + encodeURIComponent(t);
+    const p = AUD2.play();
+    if (p && p.catch) p.catch(() => tts(t, 'en-US'));
+  } catch (e) { tts(t, 'en-US'); }
+}
+const SPK_SVG = '<svg class="spk" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4L12 18V6L7.4 9.5H4z"/><path d="M15.6 9a4.2 4.2 0 010 6"/><path d="M18 6.6a7.6 7.6 0 010 10.8"/></svg>';
+function bindSayables(root){
+  (root || document).querySelectorAll('[data-en]').forEach(el => {
+    el.onclick = () => {
+      el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 700);
+      speakEn(el.dataset.en);
+    };
+  });
+}
+
 
 /* ============ 统计 ============ */
 function streak(){
@@ -497,8 +536,8 @@ function viewWords(){
         <div class="word ${w.w.length > 11 ? 'lg' : ''}" id="tapWord">${esc(w.w)}</div>
       </div>
       <div class="meta"><span class="pos">${esc(w.pos)}</span>${esc(w.zh)}</div>
-      ${w.c ? `<div class="cm"><span class="k">常考搭配</span><b>${esc(w.c)}</b></div>` : ''}
-      ${w.e ? `<div class="ex"><span class="k">教材原句</span><span class="${W.reveal ? '' : 'blur'}">${esc(w.e)}</span></div>` : ''}
+      ${w.c ? `<div class="cm sayable" data-en="${esc(w.c)}"><span class="k">常考搭配</span><b>${esc(w.c)}</b>${SPK_SVG}</div>` : ''}
+      ${w.e ? `<div class="ex sayable" data-en="${esc(w.e)}"><span class="k">教材原句</span><span class="${W.reveal ? '' : 'blur'}">${esc(w.e)}</span>${SPK_SVG}</div>` : ''}
       ${(!w.c && !w.e) ? '<div class="noc">这个词只要认得意思，没有固定搭配要背。</div>' : ''}
     </div>
   </div>
@@ -842,8 +881,8 @@ function drawRev(){
       </div>
     </div>
     <div class="meta" style="margin-top:6px"><span class="pos">${esc(r.pos || '')}</span>${esc(r.zh)}</div>
-    ${r.c ? `<div class="cm"><span class="k">常考搭配</span><b>${esc(r.c)}</b></div>` : ''}
-    ${r.e ? `<div class="ex"><span class="k">教材原句</span><span class="${RV.reveal ? '' : 'blur'}">${esc(r.e)}</span></div>` : ''}
+    ${r.c ? `<div class="cm sayable" data-en="${esc(r.c)}"><span class="k">常考搭配</span><b>${esc(r.c)}</b>${SPK_SVG}</div>` : ''}
+    ${r.e ? `<div class="ex sayable" data-en="${esc(r.e)}"><span class="k">教材原句</span><span class="${RV.reveal ? '' : 'blur'}">${esc(r.e)}</span>${SPK_SVG}</div>` : ''}
     <div class="rowbtns">
       <button class="btn" id="revKeep">还是不会 · 留在复习</button>
       <button class="btn primary" id="revDone">记住了 · 移出复习</button>
@@ -852,6 +891,7 @@ function drawRev(){
     b.classList.add('play'); setTimeout(()=>b.classList.remove('play'),220);
     speakWord(r.w, b.dataset.say);
   });
+  bindSayables($('#sheet'));
   const exb = document.querySelector('[data-rev-ex]');
   exb && (exb.onclick = () => { RV.reveal = !RV.reveal; drawRev(); });
   $('#revKeep').onclick = () => {
@@ -917,6 +957,7 @@ function bind(){
     }
     const w = d.words[W.idx];
     $('#tapWord') && ($('#tapWord').onclick = () => speakWord(w.w, 'us'));
+    bindSayables();
     document.querySelectorAll('[data-say]').forEach(b => b.onclick = () => {
       b.classList.add('play'); setTimeout(() => b.classList.remove('play'), 220);
       speakWord(w.w, b.dataset.say);
