@@ -358,38 +358,62 @@ function go(r){ route = r; location.hash = '#' + r; document.querySelectorAll('n
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.go));
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200); }
 function esc(s){ return String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
-/* 发音：真人音（有道音频）优先，失败回退系统 TTS */
+/* 发音：多源依次兜底（有道 → 百度 → 谷歌 → 系统/原生 TTS），保证点了就有声 */
 let AUD = null, AUD2 = null;
 function stopAudio(){
   try { if (AUD) { AUD.onerror = null; AUD.pause(); } } catch (e) {}
-  try { if (AUD2) { AUD2.onerror = null; AUD2.pause(); } } catch (e) {}
+  try { if (AUD2) { AUD2.onerror = null; AUD2.onended = null; AUD2.pause(); } } catch (e) {}
   try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+  try { if (window.NativeTTS && NativeTTS.stop) NativeTTS.stop(); } catch (e) {}
+}
+function nativeSpeak(text){
+  try { if (window.NativeTTS && NativeTTS.speak) { NativeTTS.speak(text); return true; } } catch (e) {}
+  return false;
 }
 function tts(text, lang){
+  if (nativeSpeak(text)) return;                       /* APK 内：原生 TTS 最稳 */
   if (!window.speechSynthesis) return;
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang; u.rate = .9;
+  u.lang = lang || 'en-US'; u.rate = .9;
   const vs = (speechSynthesis.getVoices() || []).filter(v => (v.lang || '').replace('_', '-').toLowerCase().startsWith('en'));
-  const pick = lang === 'en-GB'
+  const pick = u.lang === 'en-GB'
     ? vs.find(v => /en[-_]GB|UK|British/i.test(v.lang + ' ' + v.name))
     : vs.find(v => /en[-_]US|United States/i.test(v.lang + ' ' + v.name));
   if (pick) u.voice = pick;
   speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
+const SRC = [
+  (t, acc) => 'https://dict.youdao.com/dictvoice?audio=' + encodeURIComponent(t) + '&type=' + (acc === 'uk' ? 1 : 2),
+  t => 'https://fanyi.baidu.com/gettts?lan=en&spd=3&source=web&text=' + encodeURIComponent(t),
+  t => 'https://translate.google.com/translate_tts?ie=UTF-8&q=' + encodeURIComponent(t) + '&tl=en&client=tw-ob'
+];
+/* 依次试各音源，全失败再走系统 TTS */
+function playChain(text, accent){
+  const t = String(text || '').trim();
+  if (!t) return;
+  stopAudio();
+  let i = 0;
+  const next = () => {
+    if (i >= SRC.length) { tts(t, accent === 'uk' ? 'en-GB' : 'en-US'); return; }
+    const url = SRC[i++](t, accent);
+    if (!AUD2) AUD2 = new Audio();
+    AUD2.onerror = null; AUD2.onended = null;
+    AUD2.pause();
+    let moved = false;
+    const fail = () => { if (moved) return; moved = true; AUD2.onerror = null; next(); };
+    AUD2.onerror = fail;
+    AUD2.src = url;
+    try {
+      const p = AUD2.play();
+      if (p && p.catch) p.catch(fail);
+    } catch (e) { fail(); }
+  };
+  next();
+}
 function speakWord(word, accent){
   const w = String(word || '').split('/')[0].trim();
   if (!w) return;
-  const lang = accent === 'uk' ? 'en-GB' : 'en-US';
-  const url = 'https://dict.youdao.com/dictvoice?audio=' + encodeURIComponent(w) + '&type=' + (accent === 'uk' ? 1 : 2);
-  stopAudio();
-  try {
-    if (!AUD) AUD = new Audio();
-    AUD.onerror = () => tts(w, lang);
-    AUD.pause();
-    AUD.src = url;
-    const p = AUD.play();
-    if (p && p.catch) p.catch(() => tts(w, lang));
-  } catch (e) { tts(w, lang); }
+  playChain(w, accent);
 }
 function speak(text){ speakWord(text, 'us'); }
 
@@ -404,17 +428,7 @@ function engOnly(s){
 }
 function speakEn(text){
   const t = engOnly(text); if (!t) return;
-  const isSent = t.split(/\s+/).length > 3 || /[.?!]/.test(t);
-  if (!isSent) { speakWord(t, 'us'); return; }        /* 短语：用真人词库音频 */
-  stopAudio();
-  try {                                              /* 整句：用句子语音，失败再退回系统朗读 */
-    if (!AUD2) AUD2 = new Audio();
-    AUD2.onerror = () => tts(t, 'en-US');
-    AUD2.pause();
-    AUD2.src = 'https://fanyi.baidu.com/gettts?lan=en&spd=3&source=web&text=' + encodeURIComponent(t);
-    const p = AUD2.play();
-    if (p && p.catch) p.catch(() => tts(t, 'en-US'));
-  } catch (e) { tts(t, 'en-US'); }
+  playChain(t, 'us');
 }
 const SPK_SVG = '<svg class="spk" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4L12 18V6L7.4 9.5H4z"/><path d="M15.6 9a4.2 4.2 0 010 6"/><path d="M18 6.6a7.6 7.6 0 010 10.8"/></svg>';
 function bindSayables(root){
