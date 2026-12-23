@@ -320,7 +320,7 @@ async function pull(silent){
   if (!silent) setSyncUI('busy', '同步中');
   try {
     const remote = await ghGet();
-    if (remote) { S = mergeState(S, remote); localStorage.setItem(K_PROG, JSON.stringify(S)); }
+    if (remote) { S = mergeState(S, remote); localStorage.setItem(K_PROG, JSON.stringify(S)); if (!W.day) resumePos(); }
     await ghPut(S);
     setSyncUI('ok', '已同步');
     if (!silent) toast('已从仓库同步');
@@ -392,7 +392,7 @@ function tasksDone(){ const t = todayTasks(); return TASKS.filter(x => t[x.key])
 /* ============ 页面：今日 ============ */
 function viewToday(){
   const t = todayTasks(), done = tasksDone();
-  const day = DAYS.find(d => d.no === S.currentDay) || DAYS[0];
+  const day = DAYS.find(d => d.no === curNo()) || DAYS[0];
   const allDone = done === TASKS.length;
   return `
   <div class="hero" style="margin-top:14px">
@@ -422,7 +422,7 @@ function viewToday(){
     </ul>
     <div class="rowbtns">
       <button class="btn primary" id="goWord">开始今天的单词卡 →</button>
-      <button class="btn ghost" id="finishDay" ${allDone ? '' : 'disabled'}>${allDone ? '完成并进入 Day ' + pad(Math.min(89, day.no + 1)) : '勾完 6 项再完成'}</button>
+      <button class="btn ghost" id="finishDay" ${allDone ? '' : 'disabled'}>${allDone ? (W.idx > 0 ? '完成并进入 Day ' + pad(Math.min(89, day.no + 1)) : '完成今天的打卡') : '勾完 6 项再完成'}</button>
     </div>
   </div>
 
@@ -452,13 +452,19 @@ function resumePos(){
   const max = day && day.type !== 'app' ? day.words.length - 1 : 0;
   W.day = d;
   W.idx = Math.min(max, Math.max(0, (S.pos && S.pos.day === d && S.pos.idx) || 0));
+  if (W.day > (S.currentDay || 1)) S.currentDay = W.day;   /* 只向前，绝不回退 */
 }
 function savePos(){
-  S.pos = { day: W.day || S.currentDay || 1, idx: W.idx || 0, at: Date.now() };
+  const day = Math.min(89, Math.max(1, W.day || S.currentDay || 1));
+  if (S.pos && S.pos.day > day) { saveState(); return; }   /* 往回翻只是看看，学习位置不倒退 */
+  S.pos = { day, idx: W.idx || 0, at: Date.now() };
+  if (S.pos.day > (S.currentDay || 1)) S.currentDay = S.pos.day;   /* 只向前，不往回翻 */
   saveState();
 }
+/* 当前课：以单词读到哪一课为准 */
+function curNo(){ return Math.min(89, Math.max(1, (S.pos && S.pos.day) || S.currentDay || 1)); }
 resumePos();
-function currentDayObj(){ return DAYS.find(d => d.no === (W.day || S.currentDay)) || DAYS[0]; }
+function currentDayObj(){ return DAYS.find(d => d.no === (W.day || curNo())) || DAYS[0]; }
 function viewWords(){
   const d = currentDayObj();
   if (d.type === 'app') return viewApp(d);
@@ -626,7 +632,7 @@ function viewStat(){
     <div class="kv"><div class="k">连续打卡</div><div class="v">${streak()}<small> 天</small></div></div>
     <div class="kv"><div class="k">累计打卡</div><div class="v">${logged}<small> 天</small></div></div>
     <div class="kv"><div class="k">待复习</div><div class="v">${starCount()}<small> 词</small></div></div>
-    <div class="kv"><div class="k">当前进度</div><div class="v">Day ${pad(S.currentDay)}<small> / 89</small></div></div>
+    <div class="kv"><div class="k">当前进度</div><div class="v">Day ${pad(curNo())}<small> / 89</small></div></div>
   </div>
   <h2 class="sec">各册已会</h2>
   <div class="card">
@@ -890,11 +896,10 @@ function bind(){
     if (fd) fd.onclick = () => {
       const td = todayStr();
       if (S.finished === td) { toast('今天已经记录过了'); return; }
-      const pd = Math.min(89, (S.pos && S.pos.day) || S.currentDay || 1);
-      S.currentDay = pd > S.currentDay ? pd : Math.min(89, S.currentDay + 1);
       S.finished = td;
-      W.day = S.currentDay; W.idx = 0;
-      savePos(); toast('已记录，明天做 Day ' + pad(S.currentDay)); render();
+      if (W.idx > 0) { W.day = Math.min(89, (W.day || curNo()) + 1); W.idx = 0; }  /* 这一课没走完→进下一课 */
+      else { W.day = curNo(); W.idx = 0; }                                        /* 已到下一课开头→不再多跳 */
+      savePos(); toast('已记录，明天做 Day ' + pad(curNo())); render();
     };
   }
   if (route === 'words') {
