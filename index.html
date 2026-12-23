@@ -72,7 +72,7 @@
 
   /* 单词卡 */
   .wk{background:#fff;border-radius:22px;box-shadow:var(--shadow);padding:20px 18px 16px;position:relative;overflow:hidden;min-height:262px;display:flex;flex-direction:column}
-  .wk .body{flex:1;display:flex;flex-direction:column;justify-content:center;position:relative;padding-right:62px}
+  .wk .body{flex:1;display:flex;flex-direction:column;justify-content:center;position:relative;padding-right:78px}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
   .chip{padding:5px 10px;border-radius:10px;background:#fff;border:1px solid var(--line);font-size:12px;cursor:pointer;color:var(--ink2);transition:.12s}
   .chip:active{transform:scale(.96)}
@@ -104,12 +104,12 @@
   /* 发音 / 遮显 小方块 */
   .wrow{display:flex;align-items:center;gap:12px}
   .wrow .word{flex:1;min-width:0}
-  .spks{position:absolute;right:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
-  .sbtn{width:46px;height:36px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--navy);
+  .spks{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+  .sbtn{width:56px;height:38px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--navy);
         display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
         font:inherit;font-size:14px;font-weight:750;line-height:1;cursor:pointer;
         box-shadow:0 1px 2px rgba(20,40,60,.05);transition:transform .12s,background .12s}
-  .sbtn small{font-size:8.5px;font-weight:700;color:var(--muted);letter-spacing:.6px}
+  .sbtn small{font-size:7.5px;font-weight:700;color:var(--muted);letter-spacing:0;white-space:nowrap}
   .sbtn:active{transform:scale(.93)}
   .sbtn.play{background:linear-gradient(150deg,#25617b,#1c3f52);color:#fff;border-color:transparent;box-shadow:0 6px 14px rgba(28,63,82,.25)}
   .sbtn.play small{color:rgba(255,255,255,.8)}
@@ -530,13 +530,13 @@ function viewWords(){
       <div class="spks">
         <button class="sbtn" data-say="us" aria-label="美音">美<small>US</small></button>
         <button class="sbtn" data-say="uk" aria-label="英音">英<small>UK</small></button>
-        ${w.e ? `<button class="sbtn ex" data-ex aria-label="例句遮显">${W.reveal ? '遮' : '显'}<small>例句</small></button>` : ''}
+        <button class="sbtn ex" data-ex aria-label="搭配与例句遮显">${W.reveal ? '遮' : '显'}<small>搭配例句</small></button>
       </div>
       <div class="wrow">
         <div class="word ${w.w.length > 11 ? 'lg' : ''}" id="tapWord">${esc(w.w)}</div>
       </div>
       <div class="meta"><span class="pos">${esc(w.pos)}</span>${esc(w.zh)}</div>
-      ${w.c ? `<div class="cm sayable" data-en="${esc(w.c)}"><span class="k">常考搭配</span><b>${esc(w.c)}</b>${SPK_SVG}</div>` : ''}
+      ${w.c ? `<div class="cm sayable" data-en="${esc(w.c)}"><span class="k">常考搭配</span><b class="${W.reveal ? '' : 'blur'}">${esc(w.c)}</b>${SPK_SVG}</div>` : ''}
       ${w.e ? `<div class="ex sayable" data-en="${esc(w.e)}"><span class="k">教材原句</span><span class="${W.reveal ? '' : 'blur'}">${esc(w.e)}</span>${SPK_SVG}</div>` : ''}
       ${(!w.c && !w.e) ? '<div class="noc">这个词只要认得意思，没有固定搭配要背。</div>' : ''}
     </div>
@@ -548,7 +548,7 @@ function viewWords(){
   </div>
   <div class="acts" style="margin-top:8px">
     <button class="btn" id="prevW">‹ 上一个</button>
-    <button class="btn" id="selfTest">自测这一页 8 词</button>
+    <button class="btn" id="selfTest">自测这一页 ${d.words.length} 词</button>
     <button class="btn" id="nextW">下一个 ›</button>
   </div>
 
@@ -802,6 +802,77 @@ function drawQ(){
 }
 window.closeQ=closeQ;
 
+/* ============ 整页自测：搭配 / 例句 / 词义（四选一，一天一次过完） ============ */
+let QZ = null;
+function startQuiz(words, d){
+  const list = [];
+  (words || []).forEach(w => { const q = buildQ(w, d); if (q) list.push({ w, q }); });
+  if (!list.length) { toast('这一页暂时没有可练的题'); return; }
+  QZ = { list, d, i: 0, ok: 0, total: list.length, picked: null, checked: false };
+  $('#modal').classList.add('on');
+  drawQuiz();
+}
+function closeQuiz(){ QZ = null; $('#modal').classList.remove('on'); render(); }
+window.closeQuiz = closeQuiz;
+
+function drawQuiz(){
+  if (!QZ) return;
+  if (QZ.i >= QZ.total) {
+    const pct = Math.round(QZ.ok / QZ.total * 100);
+    const key = todayStr(); S.logs[key] = S.logs[key] || {}; S.logs[key].quiz = { ok: QZ.ok, total: QZ.total };
+    saveState();
+    $('#sheet').innerHTML = `
+      <h3>整页自测完成</h3>
+      <div class="sub">搭配 / 例句 / 词义 答对 ${QZ.ok} / ${QZ.total}（${pct}%）</div>
+      <div style="margin:16px 0;font-size:14.5px;color:var(--ink2);line-height:1.7">
+        ${QZ.ok === QZ.total ? '全对，这一课的搭配和句子都记住了。' : '答错的已经自动打星，明天复测会再出现。'}
+      </div>
+      <div class="rowbtns">
+        <button class="btn" id="qzSpell">再来一轮拼写自测</button>
+        <button class="btn primary" id="qzDone">完成</button>
+      </div>`;
+    $('#qzSpell').onclick = () => { const ws = QZ.list.map(x => x.w); const dd = QZ.d; closeQuiz(); startTest(ws); };
+    $('#qzDone').onclick = () => closeQuiz();
+    return;
+  }
+  const { q } = QZ.list[QZ.i];
+  $('#sheet').innerHTML = `
+    <h3>自测 ${QZ.i + 1}/${QZ.total}</h3>
+    <div class="sub">${esc(q.zh)}　·　答错的会自动打星</div>
+    ${q.type === 'sent'
+      ? `<div class="qzh" style="font-size:18px;line-height:1.75;margin-top:14px">${esc(q.sent)}</div>`
+      : q.type === 'pair'
+      ? `<div class="qcm" style="margin-top:14px">搭配：${esc(q.en)}</div><div class="qzh" style="font-size:18px;margin-top:12px">这个搭配是什么意思？</div>`
+      : `<div class="qzh" style="font-size:26px;margin-top:14px">${esc(q.word)}</div><div class="qpos">${esc(q.pos || '')}</div><div class="qzh" style="font-size:17px;margin-top:10px">这个词是什么意思？</div>`}
+    <div class="qopts">
+      ${q.options.map((o, i) => `<div class="qopt" data-opt="${i}"><span class="box">✓</span><span>${esc(o)}</span></div>`).join('')}
+    </div>
+    <div class="fb" id="qfb"></div>
+    <div class="rowbtns"><button class="btn primary" id="qNext" disabled>下一个 ›</button></div>`;
+  document.querySelectorAll('[data-opt]').forEach(el => el.onclick = () => {
+    if (QZ.checked) return;
+    const o = q.options[+el.dataset.opt];
+    QZ.picked = o; QZ.checked = true;
+    const ok = o === q.answer;
+    if (ok) { S.known[q.word] = Date.now(); delete S.star[q.word]; QZ.ok++; }
+    else { S.star[q.word] = Date.now(); delete S.known[q.word]; }
+    document.querySelectorAll('[data-opt]').forEach(el2 => {
+      const oo = q.options[+el2.dataset.opt];
+      let cls = 'qopt';
+      if (oo === q.answer) cls += ' ok';
+      else if (oo === QZ.picked) cls += ' no';
+      el2.className = cls;
+    });
+    const fb = $('#qfb');
+    if (ok) { fb.className = 'fb ok'; fb.textContent = '对 ✓'; }
+    else { fb.className = 'fb no'; fb.textContent = '应该是：' + q.answer; }
+    saveState();
+    $('#qNext').disabled = false;
+  });
+  $('#qNext').onclick = () => { if (!QZ.checked) return; QZ.i++; QZ.picked = null; QZ.checked = false; drawQuiz(); };
+}
+window.startQuiz = startQuiz;
+
 /* ============ 自测 ============ */
 let TEST = null;
 function startTest(words){
@@ -877,11 +948,11 @@ function drawRev(){
       <div class="spks" style="position:static">
         <button class="sbtn" data-say="us">美<small>US</small></button>
         <button class="sbtn" data-say="uk">英<small>UK</small></button>
-        ${r.e ? `<button class="sbtn ex" data-rev-ex>${RV.reveal ? '遮' : '显'}<small>例句</small></button>` : ''}
+        <button class="sbtn ex" data-rev-ex>${RV.reveal ? '遮' : '显'}<small>搭配例句</small></button>
       </div>
     </div>
     <div class="meta" style="margin-top:6px"><span class="pos">${esc(r.pos || '')}</span>${esc(r.zh)}</div>
-    ${r.c ? `<div class="cm sayable" data-en="${esc(r.c)}"><span class="k">常考搭配</span><b>${esc(r.c)}</b>${SPK_SVG}</div>` : ''}
+    ${r.c ? `<div class="cm sayable" data-en="${esc(r.c)}"><span class="k">常考搭配</span><b class="${RV.reveal ? '' : 'blur'}">${esc(r.c)}</b>${SPK_SVG}</div>` : ''}
     ${r.e ? `<div class="ex sayable" data-en="${esc(r.e)}"><span class="k">教材原句</span><span class="${RV.reveal ? '' : 'blur'}">${esc(r.e)}</span>${SPK_SVG}</div>` : ''}
     <div class="rowbtns">
       <button class="btn" id="revKeep">还是不会 · 留在复习</button>
@@ -908,7 +979,7 @@ window.closeRev = closeRev;
 
 function closeTest(){ TEST = null; $('#modal').classList.remove('on'); render(); }
 window.closeTest = closeTest;
-$('#modal').onclick = e => { if (e.target.id === 'modal') { if (TEST) closeTest(); else if (Q) closeQ(); else if (RV) closeRev(); } };
+$('#modal').onclick = e => { if (e.target.id === 'modal') { if (TEST) closeTest(); else if (QZ) closeQuiz(); else if (Q) closeQ(); else if (RV) closeRev(); } };
 
 /* ============ 渲染 & 事件 ============ */
 function render(){
@@ -968,8 +1039,8 @@ function bind(){
       const t = todayStr(); S.tasks[t] = S.tasks[t] || {}; S.tasks[t].word = S.tasks[t].word || Date.now();
       if (!S.startDate) S.startDate = t;
       savePos();                       /* 先落盘：切 App / 关页也不丢 */
-      const q = buildQ(w, d);
-      if (q) openQ(q, d); else { advance(d); }
+      advance(d);                      /* 背完直接下一个，题目统一放到“自测”里 */
+      return;
     });
     $('#starBtn') && ($('#starBtn').onclick = () => {
       if (S.star[w.w]) delete S.star[w.w]; else { S.star[w.w] = Date.now(); delete S.known[w.w]; }
@@ -977,7 +1048,7 @@ function bind(){
     });
     $('#nextW') && ($('#nextW').onclick = () => advance(d, true));
     $('#prevW') && ($('#prevW').onclick = () => { W.idx = Math.max(0, W.idx - 1); savePos(); render(); });
-    $('#selfTest') && ($('#selfTest').onclick = () => startTest(d.words));
+    $('#selfTest') && ($('#selfTest').onclick = () => startQuiz(d.words, d));
     document.querySelectorAll('[data-chip]').forEach(el => el.onclick = () => { W.idx = +el.dataset.chip; savePos(); render(); });
   }
   if (route === 'rev') {
