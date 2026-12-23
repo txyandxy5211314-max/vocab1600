@@ -339,10 +339,16 @@ async function pull(silent){
     return false;
   }
 }
+let retryTimer = null;
 async function push(silent){
   if (!canSync()) return;
   try { await ghPut(S); setSyncUI('ok', '已同步'); }
-  catch (e) { setSyncUI('err', '待上传'); if (!silent) toast(e.message); }
+  catch (e) {
+    setSyncUI('err', '待上传');
+    if (!silent) toast(e.message);
+    clearTimeout(retryTimer);                       /* 失败一分钟后再试，不用你管 */
+    retryTimer = setTimeout(() => push(true), 60000);
+  }
 }
 
 /* ============ 通用 UI ============ */
@@ -1102,11 +1108,14 @@ function advance(d, keepStep){
   render();
 }
 /* 离开页面 / 切到别的 App 前再存一次，防止后台被回收丢进度 */
-document.addEventListener('visibilitychange', () => { if (document.hidden) { try { savePos(); } catch(e){} } });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { try { savePos(); } catch(e){} if (CFG.auto && canSync()) push(true); }   /* 切走前立刻上传 */
+  else if (CFG.auto && canSync()) pull(true);                                                    /* 回前台先合并最新 */
+});
 window.addEventListener('pagehide', () => { try { savePos(); } catch(e){} });
 
 /* ============ 自动更新：刷新就是最新，不用换链接 ============ */
-const BUILD = '15';
+const BUILD = '16';
 const TRY_KEY = 'vocab_build_try';
 (async function checkBuild(){
   try {
