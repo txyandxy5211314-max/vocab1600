@@ -263,8 +263,9 @@ function saveState(touch){
 }
 
 /* ============ 同步 ============ */
+const CFG_DEF = { owner:'txyandxy5211314-max', repo:'vocab1600', branch:'main', token:'', auto:true };
+function loadCfg(){ try { return Object.assign({}, CFG_DEF, JSON.parse(localStorage.getItem(K_SYNC)||'{}')); } catch(e){ return Object.assign({}, CFG_DEF); } }
 let CFG = loadCfg();
-function loadCfg(){ try { return Object.assign({owner:'',repo:'',branch:'main',token:'',auto:true}, JSON.parse(localStorage.getItem(K_SYNC)||'{}')); } catch(e){ return {owner:'',repo:'',branch:'main',token:'',auto:true}; } }
 function saveCfg(){ localStorage.setItem(K_SYNC, JSON.stringify(CFG)); }
 const canSync = () => !!(CFG.owner && CFG.repo && CFG.token);
 const apiPath = () => `https://api.github.com/repos/${CFG.owner}/${CFG.repo}/contents/progress.json`;
@@ -1105,7 +1106,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { try
 window.addEventListener('pagehide', () => { try { savePos(); } catch(e){} });
 
 /* ============ 自动更新：刷新就是最新，不用换链接 ============ */
-const BUILD = '14';
+const BUILD = '15';
 const TRY_KEY = 'vocab_build_try';
 (async function checkBuild(){
   try {
