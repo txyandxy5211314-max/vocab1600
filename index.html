@@ -352,7 +352,12 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.data
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200); }
 function esc(s){ return String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 /* 发音：真人音（有道音频）优先，失败回退系统 TTS */
-let AUD = null;
+let AUD = null, AUD2 = null;
+function stopAudio(){
+  try { if (AUD) { AUD.onerror = null; AUD.pause(); } } catch (e) {}
+  try { if (AUD2) { AUD2.onerror = null; AUD2.pause(); } } catch (e) {}
+  try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+}
 function tts(text, lang){
   if (!window.speechSynthesis) return;
   const u = new SpeechSynthesisUtterance(text);
@@ -369,6 +374,7 @@ function speakWord(word, accent){
   if (!w) return;
   const lang = accent === 'uk' ? 'en-GB' : 'en-US';
   const url = 'https://dict.youdao.com/dictvoice?audio=' + encodeURIComponent(w) + '&type=' + (accent === 'uk' ? 1 : 2);
+  stopAudio();
   try {
     if (!AUD) AUD = new Audio();
     AUD.onerror = () => tts(w, lang);
@@ -389,11 +395,11 @@ function engOnly(s){
   t = t.replace(/\bsb\b/gi, 'somebody').replace(/\bsth\b/gi, 'something');
   return t.replace(/\s+/g, ' ').trim();
 }
-let AUD2 = null;
 function speakEn(text){
   const t = engOnly(text); if (!t) return;
   const isSent = t.split(/\s+/).length > 3 || /[.?!]/.test(t);
   if (!isSent) { speakWord(t, 'us'); return; }        /* 短语：用真人词库音频 */
+  stopAudio();
   try {                                              /* 整句：用句子语音，失败再退回系统朗读 */
     if (!AUD2) AUD2 = new Audio();
     AUD2.onerror = () => tts(t, 'en-US');
@@ -1097,6 +1103,30 @@ function advance(d, keepStep){
 /* 离开页面 / 切到别的 App 前再存一次，防止后台被回收丢进度 */
 document.addEventListener('visibilitychange', () => { if (document.hidden) { try { savePos(); } catch(e){} } });
 window.addEventListener('pagehide', () => { try { savePos(); } catch(e){} });
+
+/* ============ 自动更新：刷新就是最新，不用换链接 ============ */
+const BUILD = '13';
+const TRY_KEY = 'vocab_build_try';
+(async function checkBuild(){
+  try {
+    const r = await fetch('ver.js?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const m = (await r.text()).match(/\d+/);
+    const v = m ? m[0] : '';
+    if (v && v !== BUILD) {
+      let last = 0;
+      try { last = +(sessionStorage.getItem(TRY_KEY) || 0); } catch (e) {}
+      if (Date.now() - last > 45000) {          /* 45 秒内只自动刷一次，避免服务器还没构建完时来回跳 */
+        try { sessionStorage.setItem(TRY_KEY, Date.now()); } catch (e) {}
+        const u = new URL(location.href);
+        u.searchParams.set('v', v);
+        location.replace(u.toString());
+      }
+    } else {
+      try { sessionStorage.removeItem(TRY_KEY); } catch (e) {}
+    }
+  } catch (e) {}
+})();
 
 /* 启动 */
 render();
