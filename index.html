@@ -244,7 +244,7 @@ const TASKS = [
 ];
 
 /* ============ 状态 ============ */
-function blankState(){ return { v: 1, startDate: null, currentDay: 1, known: {}, star: {}, tasks: {}, logs: {}, review: {}, updatedAt: 0 }; }
+function blankState(){ return { v: 1, startDate: null, currentDay: 1, pos: null, finished: null, known: {}, star: {}, tasks: {}, logs: {}, review: {}, updatedAt: 0 }; }
 let S = loadState();
 function loadState(){
   try { const raw = localStorage.getItem(K_PROG); if (raw) return Object.assign(blankState(), JSON.parse(raw)); } catch(e){}
@@ -309,6 +309,9 @@ function mergeState(a, b){
   days.forEach(d => { m.tasks[d] = Object.assign({}, (a.tasks || {})[d] || {}, (b.tasks || {})[d] || {}); });
   m.logs = Object.assign({}, a.logs || {}, b.logs || {});
   m.review = uni(a.review || {}, b.review || {});
+  const pa = a.pos, pb = b.pos;
+  m.finished = [a.finished, b.finished].filter(Boolean).sort().pop() || null;
+  m.pos = (!pa ? pb : !pb ? pa : (pb.at || 0) > (pa.at || 0) ? pb : pa) || null;
   m.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0);
   return m;
 }
@@ -442,6 +445,19 @@ function heatHtml(){
 
 /* ============ 页面：单词 ============ */
 let W = { day: null, idx: 0, reveal: true };
+/* 恢复上次进度：位置以 S.pos 为准，保证「这次背到哪，下次从哪继续」 */
+function resumePos(){
+  const d = Math.min(89, Math.max(1, (S.pos && S.pos.day) || S.currentDay || 1));
+  const day = DAYS.find(x => x.no === d);
+  const max = day && day.type !== 'app' ? day.words.length - 1 : 0;
+  W.day = d;
+  W.idx = Math.min(max, Math.max(0, (S.pos && S.pos.day === d && S.pos.idx) || 0));
+}
+function savePos(){
+  S.pos = { day: W.day || S.currentDay || 1, idx: W.idx || 0, at: Date.now() };
+  saveState();
+}
+resumePos();
 function currentDayObj(){ return DAYS.find(d => d.no === (W.day || S.currentDay)) || DAYS[0]; }
 function viewWords(){
   const d = currentDayObj();
@@ -549,6 +565,7 @@ function openUnitIndex(){
   $('#modal').classList.add('on');
   document.querySelectorAll('[data-jump]').forEach(el => el.onclick = () => {
     W.day = +el.dataset.jump; W.idx = 0;
+    savePos();
     $('#modal').classList.remove('on');
     render(); window.scrollTo({ top: 0, behavior: 'smooth' });
   });
@@ -868,16 +885,22 @@ function bind(){
       if (!S.startDate) S.startDate = d;
       saveState(); render();
     });
-    const gw = $('#goWord'); if (gw) gw.onclick = () => { W.day = S.currentDay; W.idx = 0; go('words'); };
+    const gw = $('#goWord'); if (gw) gw.onclick = () => { resumePos(); go('words'); };
     const fd = $('#finishDay');
     if (fd) fd.onclick = () => {
-      S.currentDay = Math.min(89, S.currentDay + 1); saveState(); toast('已记录，明天做 Day ' + pad(S.currentDay)); render();
+      const td = todayStr();
+      if (S.finished === td) { toast('今天已经记录过了'); return; }
+      const pd = Math.min(89, (S.pos && S.pos.day) || S.currentDay || 1);
+      S.currentDay = pd > S.currentDay ? pd : Math.min(89, S.currentDay + 1);
+      S.finished = td;
+      W.day = S.currentDay; W.idx = 0;
+      savePos(); toast('已记录，明天做 Day ' + pad(S.currentDay)); render();
     };
   }
   if (route === 'words') {
     const d = currentDayObj();
-    $('#prevDay') && ($('#prevDay').onclick = () => { W.day = Math.max(1, d.no - 1); W.idx = 0; render(); });
-    $('#nextDay') && ($('#nextDay').onclick = () => { W.day = Math.min(89, d.no + 1); W.idx = 0; render(); });
+    $('#prevDay') && ($('#prevDay').onclick = () => { W.day = Math.max(1, d.no - 1); W.idx = 0; savePos(); render(); });
+    $('#nextDay') && ($('#nextDay').onclick = () => { W.day = Math.min(89, d.no + 1); W.idx = 0; savePos(); render(); });
     $('#unitIdx') && ($('#unitIdx').onclick = () => openUnitIndex());
     if (d.type === 'app') {
       document.querySelectorAll('[data-ap]').forEach(el => el.onclick = () => {
@@ -897,17 +920,19 @@ function bind(){
     $('#knownBtn') && ($('#knownBtn').onclick = () => {
       S.known[w.w] = Date.now(); delete S.star[w.w];
       const t = todayStr(); S.tasks[t] = S.tasks[t] || {}; S.tasks[t].word = S.tasks[t].word || Date.now();
+      if (!S.startDate) S.startDate = t;
+      savePos();                       /* 先落盘：切 App / 关页也不丢 */
       const q = buildQ(w, d);
-      if (q) openQ(q, d); else { advance(d); saveState(); }
+      if (q) openQ(q, d); else { advance(d); }
     });
     $('#starBtn') && ($('#starBtn').onclick = () => {
       if (S.star[w.w]) delete S.star[w.w]; else { S.star[w.w] = Date.now(); delete S.known[w.w]; }
-      saveState(); render();
+      savePos(); render();
     });
     $('#nextW') && ($('#nextW').onclick = () => advance(d, true));
-    $('#prevW') && ($('#prevW').onclick = () => { W.idx = Math.max(0, W.idx - 1); render(); });
+    $('#prevW') && ($('#prevW').onclick = () => { W.idx = Math.max(0, W.idx - 1); savePos(); render(); });
     $('#selfTest') && ($('#selfTest').onclick = () => startTest(d.words));
-    document.querySelectorAll('[data-chip]').forEach(el => el.onclick = () => { W.idx = +el.dataset.chip; render(); });
+    document.querySelectorAll('[data-chip]').forEach(el => el.onclick = () => { W.idx = +el.dataset.chip; savePos(); render(); });
   }
   if (route === 'rev') {
     document.querySelectorAll('[data-rev]').forEach(el => el.onclick = () => openRev(el.dataset.rev));
@@ -942,9 +967,17 @@ function bind(){
 }
 function advance(d, keepStep){
   if (W.idx < d.words.length - 1) { W.idx++; }
-  else { toast('这一页过完了，翻到 Day ' + pad(Math.min(89, d.no + 1))); W.day = Math.min(89, d.no + 1); W.idx = 0; }
+  else {
+    const nx = Math.min(89, d.no + 1);
+    W.day = nx; W.idx = 0;
+    toast(nx === d.no ? '全部学完了' : '这一课过完了，自动进入 Day ' + pad(nx));
+  }
+  savePos();
   render();
 }
+/* 离开页面 / 切到别的 App 前再存一次，防止后台被回收丢进度 */
+document.addEventListener('visibilitychange', () => { if (document.hidden) { try { savePos(); } catch(e){} } });
+window.addEventListener('pagehide', () => { try { savePos(); } catch(e){} });
 
 /* 启动 */
 render();
