@@ -258,7 +258,7 @@ function loadState(){
 }
 function saveState(touch){
   if (touch !== false) S.updatedAt = Date.now();
-  localStorage.setItem(K_PROG, JSON.stringify(S));
+  try { localStorage.setItem(K_PROG, JSON.stringify(S)); } catch (e) {}
   schedulePush();
 }
 
@@ -1105,7 +1105,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { try
 window.addEventListener('pagehide', () => { try { savePos(); } catch(e){} });
 
 /* ============ 自动更新：刷新就是最新，不用换链接 ============ */
-const BUILD = '13';
+const BUILD = '14';
 const TRY_KEY = 'vocab_build_try';
 (async function checkBuild(){
   try {
